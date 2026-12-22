@@ -1,3 +1,5 @@
+import { art } from './art.js';
+
 // h('button.main', { onclick }, 'ข้อความ') สร้าง element แบบสั้น ๆ
 export function h(tag, props, ...children) {
   if (props === null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) {
@@ -23,6 +25,7 @@ export function lessonHtml(html, className = 'prose') {
   for (const pre of el.querySelectorAll('pre[data-lang]')) {
     pre.firstChild.innerHTML = highlight(pre.textContent, pre.dataset.lang);
   }
+  for (const box of el.querySelectorAll('[data-art]')) box.prepend(art(box.dataset.art));
   return el;
 }
 

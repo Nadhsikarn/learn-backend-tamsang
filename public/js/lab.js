@@ -1,5 +1,6 @@
 // ห้องฝึก: เขียนโค้ด ยิง request ดูหน้าเว็บ และตรวจงาน
 import { h, lessonHtml } from './dom.js';
+import { art } from './art.js';
 import { createEditor } from './editor.js';
 import { createTrack } from './track.js';
 import { checkLab, labFiles, saveLab, sendRequest } from './api.js';
@@ -7,8 +8,10 @@ import { checkLab, labFiles, saveLab, sendRequest } from './api.js';
 const langOf = (name) => (name.endsWith('.html') ? 'html' : 'js');
 
 export function resultList(results) {
-  return h('ul.results', results.map((r) =>
-    h(`li.${r.ok ? 'pass' : 'fail'}`, h('b', r.ok ? 'ผ่าน' : 'ยังไม่ผ่าน'), h('span', r.label, r.message && h('em', r.message)))));
+  const left = results.filter((r) => !r.ok).length;
+  return h('div', h(`div.verdict${left ? '' : '.good'}`, art(left ? 'cookWorried' : 'cook'),
+    h('b', left ? `เหลืออีก ${left} ข้อ ค่อย ๆ แก้ทีละจุด` : 'ผ่านครบทุกข้อ')), h('ul.results', results.map((r) =>
+    h(`li.${r.ok ? 'pass' : 'fail'}`, h('b', r.ok ? 'ผ่าน' : 'ยังไม่ผ่าน'), h('span', r.label, r.message && h('em', r.message))))));
 }
 
 export function hintBox(hints, solution) {
@@ -59,7 +62,7 @@ function createSender({ start, send }) {
       else {
         const isError = response.status >= 500;
         answer.replaceChildren(
-          h('p', h(`strong.status.s${String(response.status)[0]}`, response.status), response.json !== undefined ? ' ตอบเป็น JSON' : ' ตอบเป็นข้อความ'),
+          h('p.answer-head', art(response.status < 400 ? 'ok' : isError ? 'burnt' : 'missing'), h(`strong.status.s${String(response.status)[0]}`, response.status), response.json !== undefined ? ' ตอบเป็น JSON' : ' ตอบเป็นข้อความ'),
           h('pre.reply', response.json !== undefined ? JSON.stringify(response.json, null, 2) : response.text.replace(/<[^>]+>/g, ' ').trim()),
           (isError && serverLog(logs)) || '');
       }

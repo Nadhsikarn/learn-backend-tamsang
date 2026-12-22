@@ -1,5 +1,6 @@
 // วิธีแสดงแต่ละชนิดของขั้นในบทเรียน
 import { copyText, h, lessonHtml, shuffle } from './dom.js';
+import { art } from './art.js';
 import { createEditor } from './editor.js';
 import { codeStep, hintBox, requestStep } from './lab.js';
 import { runSql, saveField, state } from './api.js';
@@ -7,8 +8,15 @@ import { buildPrompt, stageById, stageChecks } from '/content/workbook.js';
 
 const readStep = (step) => lessonHtml(step.body);
 
+// ป้าพริกข้างโจทย์ เปลี่ยนสีหน้าตามคำตอบ
+function withCook(content) {
+  const side = h('div.picture', art('cook'));
+  return { el: h('div.with-picture', content, side), mood: (ok) => side.replaceChildren(art(ok ? 'cook' : 'cookWorried')) };
+}
+
 function quizStep(step, { done }) {
   const root = h('div.quiz');
+  const cook = withCook(root);
   const ask = (index) => {
     const q = step.questions[index];
     const why = h('p.why', { 'aria-live': 'polite' });
@@ -16,12 +24,14 @@ function quizStep(step, { done }) {
       const button = h('button.option', {
         onclick: () => {
           if (!right) {
+            cook.mood(false);
             button.classList.add('wrong');
             button.disabled = true;
             why.textContent = 'ยังไม่ใช่ ลองดูข้ออื่นอีกที';
             return;
           }
           buttons.forEach((b) => { b.disabled = true; });
+          cook.mood(true);
           button.classList.add('right');
           why.textContent = q.why;
           if (index + 1 < step.questions.length) ask(index + 1);
@@ -33,7 +43,7 @@ function quizStep(step, { done }) {
     root.append(h('section', h('h3', q.q), h('div.options', buttons), why));
   };
   ask(0);
-  return root;
+  return cook.el;
 }
 
 // แตะทีละอันตามลำดับ (ไม่ต้องลาก ใช้ได้ทั้งมือถือและคีย์บอร์ด)
@@ -46,11 +56,13 @@ function orderStep(step, { done }) {
     const button = h('button.option', {
       onclick: () => {
         if (text !== step.items[next]) {
+          cook.mood(false);
           button.classList.add('wrong');
           why.textContent = 'ยังไม่ถึงตาอันนี้ มีอะไรต้องเกิดก่อนไหม';
           return;
         }
         pool.querySelectorAll('.wrong').forEach((b) => b.classList.remove('wrong'));
+        cook.mood(true);
         next += 1;
         line.append(h('li', text));
         button.remove();
@@ -60,7 +72,8 @@ function orderStep(step, { done }) {
     }, text);
     pool.append(button);
   }
-  return h('div.quiz', h('p', `${step.prompt} แตะเลือกทีละข้อตามลำดับ`), line, pool, why);
+  const cook = withCook(h('div.quiz', h('p', `${step.prompt} แตะเลือกทีละข้อตามลำดับ`), line, pool, why));
+  return cook.el;
 }
 
 const tableOf = (rows) => {

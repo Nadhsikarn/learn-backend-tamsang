@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/index.js';
 import { buildPrompt, stageChecks, stages } from '../content/workbook.js';
+import { chalk, chapterArt, dishes, lessonArt, paper, stageArt } from '../public/js/art.js';
 import { runSql, splitSql } from '../server/checker.js';
 import { explainError } from '../server/runner.js';
 import { createApp } from '../server/app.js';
@@ -25,6 +26,15 @@ for (const step of steps.filter((s) => s.type === 'sql')) {
     assert.equal(runSql(step, step.starter).ok, false);
   });
 }
+
+test('ทุกหมวด ทุกบท และทุกขั้นของสมุดโปรเจคมีรูป', () => {
+  for (const l of lessons) {
+    assert.ok(lessonArt[l.id]?.length && lessonArt[l.id].every((n) => paper[n]), l.id);
+    assert.ok(paper[chapterArt[l.chapter.id].dish] && chalk[chapterArt[l.chapter.id].board], l.chapter.id);
+  }
+  assert.ok(dishes.every((n) => paper[n]));
+  assert.ok(stages.every((s) => paper[stageArt[s.id]]));
+});
 
 test('แยกคำสั่ง SQL โดยไม่ตัดกลางข้อความ', () => {
   assert.deepEqual(splitSql("SELECT 'a;b'; -- x;y\nSELECT 2;"), ["SELECT 'a;b'", '-- x;y\nSELECT 2']);

@@ -39,6 +39,7 @@ npm start
 content/    เนื้อหาบทเรียน โจทย์ เฉลย และตัวตรวจ
 public/     หน้าเว็บของเกม (HTML, CSS, JavaScript ไม่ต้อง build)
 server/     backend ของเกม
+design/     ตัวอย่างสไตล์ภาพที่เคยลองเทียบกัน
 test/       ตรวจว่าเฉลยทุกข้อผ่านจริง (npm test)
 data/       ความคืบหน้าของผู้เล่น (ไม่ขึ้น git)
 workspace/  โค้ดที่เขียนในแต่ละด่าน (ไม่ขึ้น git)

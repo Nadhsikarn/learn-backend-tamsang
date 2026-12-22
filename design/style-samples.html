@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตัวอย่างสไตล์ภาพ ตามสั่ง</title>
+<style>
+@font-face{font-family:Mitr;src:url(../public/fonts/mitr-thai-500-normal.woff2);unicode-range:U+0E01-0E5B}
+@font-face{font-family:Mitr;src:url(../public/fonts/mitr-latin-500-normal.woff2);unicode-range:U+0-FF}
+@font-face{font-family:Plex;src:url(../public/fonts/ibm-plex-sans-thai-looped-thai-400-normal.woff2);unicode-range:U+0E01-0E5B}
+@font-face{font-family:Plex;src:url(../public/fonts/ibm-plex-sans-thai-looped-latin-400-normal.woff2);unicode-range:U+0-FF}
+*{box-sizing:border-box}body{margin:0;font:1.05rem/1.7 Plex,sans-serif;color:#14302a;background:#fff}
+h1,h2,b{font-family:Mitr,sans-serif;font-weight:500;line-height:1.35;margin:0}p{margin:.2rem 0 0;max-width:44rem}
+header,section{padding:2.2rem max(1.2rem,calc((100vw - 74rem)/2))}h1{font-size:1.9rem}h2{font-size:1.7rem}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.cast,.things{display:grid;gap:1.2rem;margin-top:1.4rem}.cast{grid-template-columns:repeat(4,1fr)}.things{grid-template-columns:repeat(6,1fr)}
+figure{margin:0;text-align:center}figcaption{margin-top:.5rem;line-height:1.45}figcaption b,figcaption span{display:block}
+.scene{position:relative;display:flex;justify-content:space-between;align-items:end;margin-top:2rem;padding:1rem 1.5rem 0;border-bottom:5px solid}
+.scene>div{width:15%}.scene .run{position:absolute;left:17%;bottom:0;width:10%;animation:run 5s ease-in-out infinite}
+@keyframes run{0%,8%{left:17%}45%,55%{left:72%}92%,to{left:17%}}
+#chalk{background:#26352f;color:#f4f1e6;border:0}#chalk .scene{border-color:#f4f1e6aa}
+#mix{background:#26352f;color:#f4f1e6}#mix .scene{border-color:#f4f1e6aa}
+.mock{margin-top:2.4rem}.mock>p{margin-bottom:.7rem}.game{padding:1.6rem;border-radius:6px;display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem 2rem;border:3px solid}
+.slip2{padding:1.1rem 1.4rem;display:grid;grid-template-columns:6.5rem 1fr auto;gap:1rem;align-items:center}.slip2 b{font-size:1.3rem;display:block}
+.btn{padding:.45rem 1.1rem;border-radius:8px;font-weight:600;white-space:nowrap}.dots10{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.5rem}.dots10 i{aspect-ratio:1;border:2px dashed;border-radius:50%;opacity:.55}.dots10 div{align-self:center}
+.wall{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem 2rem;padding:1.3rem 1.5rem}.wall div{display:grid;grid-template-columns:4.2rem 1fr;gap:.9rem;align-items:center}.wall span{display:block;font-size:.95rem}
+#mix .game{background:#2f4139;border-color:#8a6a45}#mix .slip2{border:2px dashed #f4f1e6}#mix .btn{background:#ffe07a;color:#26352f}#mix .wall{border-top:2px solid #f4f1e6aa}#mix .slip2 b,#mix .wall b{color:#ffe07a}
+#paper .game{background:#eaf6f0;border-color:#a9d3c1}#paper .slip2{background:#fff;color:#2443b0;box-shadow:2px 4px 5px #0b2b2444}#paper .btn{background:#c9184a;color:#fff}#paper .wall{background:#0f4f43;color:#fff;box-shadow:2px 4px 5px #0b2b2444}#paper .wall b{color:#ffcf3f}
+@media(max-width:700px){.game{grid-template-columns:1fr;padding:1rem}.wall{grid-template-columns:1fr}.slip2{grid-template-columns:5rem 1fr}}
+#sticker{background:#ffd9e2}#sticker .scene{border-color:#c9184a}
+#paper{background:#d3ebe0}#paper .scene{border-color:#0f4f43}
+#pixel{background:#4a55b8;color:#fff}#pixel .scene{border-color:#ffcf3f}#pixel svg{shape-rendering:crispEdges}
+@media(max-width:700px){.cast{grid-template-columns:repeat(2,1fr)}.things{grid-template-columns:repeat(3,1fr)}.scene{padding:1rem .2rem 0}}
+@media(prefers-reduced-motion:reduce){.run{animation:none!important;left:42%!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<filter id="fchalk" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="4" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.6" result="g"/><feComposite in="d" in2="g" operator="in"/></filter>
+<filter id="fsticker" x="-15%" y="-15%" width="130%" height="135%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.500" result="o"/><feFlood flood-color="#fff"/><feComposite in2="o" operator="in" result="w"/><feDropShadow in="w" dx="0" dy="2.500" stdDeviation="1.200" flood-color="#7a2340" flood-opacity=".35" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="fpaper" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx="1.200" dy="2" stdDeviation="1.100" flood-color="#0b2b24" flood-opacity=".42"/></filter>
+</defs></svg>
+<header><h1>แบบผสม หรือกระดาษตัดล้วน</h1><p>สองแบบแรกคือตัวเลือกตอนนี้ มีภาพจำลองหน้าแรกของเกมให้เทียบกัน แบบอื่นที่เคยดูอยู่ด้านล่าง</p></header>
+<main></main>
+<script>
+const P=(d,a='')=>`<path d="${d}" ${a}/>`,C=(x,y,r,a='')=>`<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`,E=(x,y,rx,ry,a='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${a}/>`,R=(x,y,w,h,r=0,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${a}/>`;
+const f=c=>`fill="${c}" stroke="none"`,s=(c,w=3)=>`fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const svg=(g,label)=>`<svg viewBox="0 0 120 120" role="img" aria-label="${label}">${g}</svg>`;
+
+/* ---------- 1 ชอล์ก ---------- */
+const chalk=(()=>{
+ const W='#fbf8ec',Y='#ffe07a',K='#ff9fb5',G='#a5e0a0',B='#9fd2f5',O='#ffb27a';
+ // ระบายชอล์กเป็นเส้นเฉียงในรูปทรง
+ let n=0;const hatch=(shape,c)=>{const id='h'+n++;let l='';for(let i=-120;i<130;i+=5)l+=`M${i} 120L${i+120} 0`;return `<clipPath id="${id}">${shape}</clipPath><g clip-path="url(#${id})">${P(l,`stroke="${c}" stroke-width="2.600" opacity=".75"`)}</g>`};
+ const w=g=>`<g filter="url(#fchalk)" ${s(W,2.8)}>${g}</g>`;
+ const face=(x,y)=>P(`M${x-11} ${y}q3-5 6 0M${x+5} ${y}q3-5 6 0M${x-6} ${y+7}q6 7 12 0`)+P(`M${x-17} ${y+6}h5M${x+12} ${y+6}h5`,`stroke="${K}" stroke-width="4"`);
+ const garlic='M60 24Q70 40 88 52Q104 68 92 92Q80 108 60 108Q40 108 28 92Q16 68 32 52Q50 40 60 24Z',chili='M36 26Q60 16 82 27Q96 60 76 92Q68 108 48 116Q55 102 44 88Q24 58 36 26Z',leaf='M52 22Q36 22 30 9Q44 8 55 16Q56 5 68 4Q66 13 63 18Q78 12 85 20Q74 28 60 24Z',apron='M37 68Q60 76 84 66L75 93Q64 99 49 96Z';
+ return {
+ garlic:w(hatch(P(garlic),'#e6c9e8')+P(garlic)+P('M54 32Q54 18 57 10Q62 6 66 11L67 33',`stroke="${G}"`)+P('M50 44Q36 62 38 76M70 44Q84 62 82 76',`stroke="#e6c9e8"`)+face(60,64)+hatch(P('M44 82L60 89L76 82V97L60 91L44 97Z'),K)+P('M44 82L60 89L76 82V97L60 91L44 97Z',`stroke="${K}"`)+P('M46 107v8h-7M74 107v8h7M28 84Q16 82 12 70M92 84Q103 82 105 72')+P('M105 86V42M98 28v11q7 6 14 0V28',`stroke="${Y}"`)),
+ chili:w(hatch(P(chili),'#ff6b6b')+P(chili)+hatch(P(leaf),G)+P(leaf,`stroke="${G}"`)+face(60,48)+hatch(P(apron),Y)+hatch(P(apron),Y)+P(apron,`stroke="${Y}"`)+P('M56 78h13v9h-13Z')+P('M44 101L40 115h-7M69 103L74 115h8M32 66Q20 66 15 52')+P('M12 51l8-3-4-14-9 3Z')+P('M80 80Q86 84 88 78M82 74H119Q116 94 101 94Q85 94 82 74')+P('M92 67q-5-6 1-12M102 65q-5-6 1-12M112 67q-5-6 1-12',`stroke="${O}"`)),
+ customer:w(hatch(P('M36 114Q36 76 60 74Q84 76 84 114Z'),B)+P('M36 114Q36 76 60 74Q84 76 84 114')+P('M39 46Q35 18 60 18Q85 18 81 46Q70 40 66 30Q56 42 39 46Z')+hatch(P('M39 46Q35 18 60 18Q85 18 81 46Q70 40 66 30Q56 42 39 46Z'),O)+P('M39 44Q38 69 60 69Q82 69 81 44')+face(60,51)+P('M40 88Q24 86 22 66M80 88Q96 86 98 66')+E(21,50,6,9)+P('M21 59v16M98 42v33M92 40v10q6 6 12 0v-10')),
+ bill:w(P('M32 14H88V88l-7-6-7 6-7-6-7 6-7-6-7 6-7-6-7 6Z')+P('M42 26h22M42 35h36',`stroke="${Y}"`)+face(60,54)+P('M32 56Q18 54 16 40M88 56Q102 60 106 48')+P('M48 86L40 108h-9M72 86L84 100l9-5')+P('M6 70h13M2 82h16M8 94h13',`stroke="${B}"`)),
+ cook:w(C(50,13,9)+hatch(C(50,13,9),K)+P('M27 48Q24 20 50 20Q76 20 73 48Q62 32 50 32Q38 32 27 48Z')+P('M28 46Q28 70 50 70Q72 70 72 46')+face(50,51)+P('M26 116Q24 78 50 76Q76 78 74 116')+hatch(P('M36 82H64V116H36Z'),Y)+P('M36 82H64V116M36 82V116M36 82L32 78M64 82L68 78M44 98h12v9h-12Z')+P('M74 90Q88 92 92 78M66 64')+P('M70 66H114Q111 86 92 86Q73 86 70 66')+P('M80 60q-5-6 1-12M93 58q-5-6 1-12M105 60q-5-6 1-12',`stroke="${O}"`)+P('M27 92Q16 98 14 86L8 60')+P('M4 60l8-3-1-13-9 3Z')),
+ fridge:w(hatch(R(33,10,54,94,9),B)+R(33,10,54,94,9)+P('M33 42H87M79 24v9M79 52v18')+face(53,64)+P('M42 104v8h8M78 104v8h-8')+P('M42 20h12v10h-12Z',`stroke="${Y}"`)+P('M62 26l4 4 7-9',`stroke="${G}"`)+P('M33 74Q20 78 18 92M87 74Q102 72 102 56')),
+ kaprao:w(E(60,78,52,24)+E(60,75,41,16)+hatch(P('M24 74Q26 44 50 46Q68 46 70 72Q50 82 24 74Z'),W)+P('M24 74Q26 44 50 46Q68 46 70 72')+P('M38 45Q40 30 56 34Q74 28 78 42Q88 52 72 56Q60 64 50 56Q36 58 38 45Z')+hatch(C(59,45,8),Y)+C(59,45,8,`stroke="${Y}"`)+P('M72 72q3-10 13-7q8 6-1 12q-9 4-12-5M84 80q8-6 14 0M62 82q8-5 14 1',`stroke="${O}"`)+P('M86 62q-1-12 10-14q3 11-10 14M88 60l5-7M96 70q5-9 14-5q-5 9-14 5',`stroke="${G}"`)+P('M66 66q8-1 10-8',`stroke="${K}" stroke-width="4"`)),
+ soup:w(P('M14 58H106Q104 98 74 102H46Q16 98 14 58Z')+E(60,58,46,14)+hatch(E(60,58,44,12),O)+P('M44 60Q40 42 58 40Q74 42 70 56M50 46q5 3 6 9M60 41q2 6 0 11M44 60l-7-5M44 60l-3 6',`stroke="${K}" stroke-width="4"`)+P('M80 52q8-9 14 1q-7 8-14-1M28 56l12-6',`stroke="${G}"`)+P('M42 32q-7-8 0-15M60 28q-7-8 0-15M78 32q-7-8 0-15M50 102v7h20v-7')),
+ ok:w(P('M12 86H108M20 86Q22 38 60 38Q98 38 100 86M54 38Q52 28 60 28Q68 28 66 38')+P('M40 64l14 13 27-27',`stroke="${G}" stroke-width="6"`)),
+ missing:w(E(60,70,48,26)+E(60,68,32,15)+P('M50 36Q50 22 61 22Q72 24 70 34Q68 41 61 44V50M61 58v1',`stroke="${Y}" stroke-width="5"`)),
+ burnt:w(P('M12 66H88Q84 98 50 98Q16 98 12 66M88 70l24-9')+hatch(P('M26 64Q20 46 34 32Q34 44 42 44Q38 24 54 12Q54 30 64 38Q70 34 68 26Q82 44 74 64Z'),O)+P('M26 64Q20 46 34 32Q34 44 42 44Q38 24 54 12Q54 30 64 38Q70 34 68 26Q82 44 74 64',`stroke="${O}"`)+P('M44 64Q42 54 51 46Q60 54 57 64',`stroke="${Y}"`)+P('M37 77l7 7M44 77l-7 7M57 77l7 7M64 77l-7 7M44 92q7-5 14 0')),
+ plate:w(E(60,78,52,24)+E(60,75,41,16)+hatch(P('M26 76Q28 40 60 40Q92 40 94 76Q60 90 26 76Z'),Y)+P('M26 76Q28 40 60 40Q92 40 94 76')+P('M38 66Q36 48 52 48Q64 50 62 60M44 52q4 3 4 8M38 66l-6-2M72 72Q68 54 80 54Q88 58 85 66',`stroke="${K}" stroke-width="4"`)+P('M54 72l5-3M66 60l5 2M46 74l4 2M68 78l5-3M66 46l4 2',`stroke="${G}"`)+P('M84 84a11 11 0 0 1 21-7ZM95 80l-2-9',`stroke="${G}"`))
+ }})();
+
+/* ---------- 2 สติกเกอร์แก๊งสัตว์ ---------- */
+const sticker=(()=>{
+ const I='#4a2333',w=g=>`<g filter="url(#fsticker)">${g}</g>`,l=(c=I,q=3)=>s(c,q),o=c=>`fill="${c}" stroke="${I}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+ const face=(x,y,d=11)=>C(x-d,y,3.4,f(I))+C(x+d,y,3.4,f(I))+C(x-d+1.200,y-1.200,1.100,f('#fff'))+C(x+d+1.200,y-1.200,1.100,f('#fff'))+E(x-d-6,y+7,4.5,3,f('#ff8fa6'))+E(x+d+6,y+7,4.5,3,f('#ff8fa6'));
+ return {
+ customer:w(P('M34 104Q24 74 60 72Q96 74 86 104Q60 114 34 104Z',o('#ffd84d'))+P('M34 92Q20 90 24 74M86 92Q102 90 98 72',l())+C(60,46,29,o('#ffd84d'))+P('M56 18Q52 6 62 8Q58 12 66 10Q66 16 62 18',o('#ffd84d'))+face(60,42)+P('M46 52Q60 45 74 52Q72 62 60 62Q48 62 46 52Z',o('#ff9340'))+P('M48 53q12 4 24 0',l(I,2))+P('M44 76Q60 88 76 76L70 98Q60 104 50 98Z',o('#fff'))+P('M50 106v7h-7M70 106v7h7',l('#ff9340',5))+E(24,62,6,8,o('#d9e6ee'))+P('M24 70v14',l())),
+ bill:w(P('M46 84L38 104h-10M74 84L86 98l9-6',l(I,5))+P('M30 14H90V90l-7.500-7-7.500 7-7.500-7-7.500 7-7.500-7-7.500 7-7.500-7-7.500 7Z',o('#fff'))+P('M30 14H90V28H30Z',o('#5f8dff'))+P('M40 21h22',l('#fff',3))+face(60,47)+P('M53 53q7 8 14 0',l())+P('M42 68h36M42 76h22',l('#a9bdf5',3))+P('M30 54Q16 52 14 38M90 54Q104 58 108 46',l(I,4))),
+ cook:w(P('M88 100Q110 92 102 70',l(I,11))+P('M88 100Q110 92 102 70',l('#ff9d45',6))+P('M30 112Q24 78 56 76Q90 78 84 112Z',o('#ff9d45'))+P('M38 82H74L78 112H34Z',o('#e5325b'))+P('M46 94h20v10h-20Z',o('#ffc0cd'))+P('M28 40L26 16L46 27ZM84 40L86 16L66 27Z',o('#ff9d45'))+E(56,48,33,28,o('#ff9d45'))+P('M50 22v9M56 21v12M62 22v9',l('#c85f14',4))+E(56,58,15,11,f('#fff3e2'))+face(56,46,14)+P('M53 53h6l-3 3Z',f(I))+P('M49 58q3.500 4 7 0q3.500 4 7 0',l(I,2.500))+P('M27 57l9 1M28 63l9-2M85 57l-9 1M84 63l-9-2',l(I,2))+P('M34 26Q56 12 78 26L74 14Q56 4 38 14Z',o('#fff'))+P('M4 82H42Q40 100 23 100Q6 100 4 82Z',o('#51586b'))+P('M9 82q4-9 9-3q5-8 10-1q6-5 9 4Z',o('#8ed16c'))),
+ fridge:w(P('M42 100v10M78 100v10',l(I,8))+R(28,10,64,94,16,o('#8fd8f2'))+P('M28 40H92',l())+P('M82 20v10M82 50v16',l(I,5))+face(56,64)+P('M50 71q6 7 12 0',l())+P('M36 22l8-6 8 6-3 10H39Z',o('#ffd84d'))+C(66,25,6,o('#ff7f9b'))+P('M28 78Q16 82 18 94M92 78Q106 74 104 58',l(I,4))+P('M37 86q4 6 8 0q4 6 8 0',l('#fff',3))),
+ kaprao:w(E(60,80,52,25,o('#fff'))+E(60,77,41,17,f('#dcebf3'))+P('M22 76Q24 42 48 44Q70 46 70 76Q46 88 22 76Z',o('#fffaf0'))+P('M62 80Q62 60 84 62Q104 66 98 80Q82 92 62 80Z',o('#9a4d2c'))+P('M70 72l5 3M82 68l5 3M86 80l5-2M74 83l4-2',l('#d98a5b',3))+P('M84 62Q82 48 96 46Q100 58 84 62ZM94 70Q102 60 110 66Q106 76 94 70Z',o('#4fae52'))+P('M66 68Q76 70 80 58',l('#e5325b',5))+P('M34 46Q32 30 48 32Q62 22 70 36Q84 44 70 54Q58 64 48 56Q34 58 34 46Z',o('#fff'))+C(55,44,10,o('#ffbf2b'))+P('M50 41q2-3 5-3',l('#fff',2.500))),
+ soup:w(P('M36 28q-7-8 0-15M60 24q-7-8 0-15M84 28q-7-8 0-15',l('#ff9db1',4))+P('M44 98h32v10h-32Z',o('#d94f2b'))+P('M10 56H110Q108 100 60 102Q12 100 10 56Z',o('#ff7a45'))+E(60,56,50,15,o('#fff'))+E(60,57,42,10,f('#ff9d45'))+P('M44 62Q34 42 56 36Q78 38 72 58Q64 60 62 52Q54 48 54 60Z',o('#ff8f8f'))+P('M50 42l6 7M62 38l-1 9M72 46l-8 3',l('#d94f5b',2.500))+E(86,56,9,5,o('#b4db4f'))+P('M24 56q8-8 14 0q-7 5-14 0Z',o('#4fae52'))+P('M24 78q9 8 18 0t18 0t18 0t18 0',l('#ffd84d',4))),
+ ok:w(P('M18 84Q18 34 60 34Q102 34 102 84Z',o('#9be0b0'))+C(60,28,7,o('#ffd84d'))+R(8,84,104,12,6,o('#fff'))+P('M38 62l15 14 29-28',l('#fff',11))+P('M38 62l15 14 29-28',l('#167a4b',6))),
+ missing:w(E(60,72,52,28,o('#fff'))+E(60,70,36,17,o('#e4eef4'))+C(47,67,3.500,f(I))+C(73,67,3.500,f(I))+P('M53 78q7-6 14 0',l())+P('M50 28Q48 12 62 12Q76 14 72 26Q70 32 62 34V38',l('#ff9340',7))+C(62,48,4,f('#ff9340'))),
+ burnt:w(P('M24 62Q14 44 30 28Q32 40 40 40Q36 20 54 8Q54 26 66 36Q72 32 70 24Q88 42 78 62Z',o('#ff7a45'))+P('M38 62Q36 46 50 36Q66 48 60 62Z',f('#ffd84d'))+P('M88 68l24-8',l(I,8))+P('M8 62H92Q88 100 50 100Q12 100 8 62Z',o('#51586b'))+P('M34 74l8 8M42 74l-8 8M58 74l8 8M66 74l-8 8M43 91q7-5 14 0',l('#fff',3))),
+ plate:w(E(60,80,52,25,o('#fff'))+P('M22 78Q22 40 60 40Q98 40 98 78Q60 96 22 78Z',o('#ffd98a'))+P('M34 60l4 3M50 48l5-2M58 78l5 2M84 64l4-3M44 80l4-2M72 50l4 3',l('#4fae52',4))+P('M64 58l5 2M76 76l5-2M36 72l4 1',l('#ff7a45',4))+P('M40 70Q32 50 50 50Q66 52 60 66Q54 66 54 60Q48 60 48 70Z',o('#ff9f9f'))+P('M66 74Q64 56 78 58Q90 62 84 74Q78 74 78 68Q74 68 74 76Z',o('#ff9f9f'))+P('M84 92A13 13 0 0 1 108 80Z',o('#b4db4f')))
+ }})();
+
+/* ---------- 3 กระดาษตัด แก๊งวัตถุดิบ ---------- */
+const paper=(()=>{
+ const L=(...g)=>g.map(x=>`<g filter="url(#fpaper)">${x}</g>`).join('');
+ const K='#14302a',face=(x,y,c=K)=>E(x-8,y,2.4,3.4,f(c))+E(x+8,y,2.4,3.4,f(c))+P(`M${x-5} ${y+7}q5 5 10 0Z`,f(c));
+ return {
+ customer:L(P('M44 104L40 114H54L52 100ZM76 104L80 114H66L68 100Z',f('#0f4f43')),P('M56 10Q62 4 66 12L68 34H52Z',f('#a8c98a')),P('M60 24Q70 40 88 52Q104 68 92 92Q80 108 60 108Q40 108 28 92Q16 68 32 52Q50 40 60 24Z',f('#f6ecf0')),P('M60 30Q48 60 56 107Q38 106 30 92Q18 68 36 52Q50 42 60 30Z',f('#ead5e0')),P('M60 30Q72 60 64 107Q82 106 90 92Q102 68 84 52Q70 42 60 30Z',f('#fffafc')),face(60,68),P('M44 84L60 90L76 84V96L60 92L44 96Z',f('#c9184a')))+L(P('M102 48h3v36h-3ZM96 34h3v12h9v-12h3v14q-2 5-7 5t-8-5Z',f('#ffcf3f'))),
+ bill:L(P('M44 82L36 106H24V100H32L38 80ZM76 82L88 96L98 90L101 95L87 104L70 86Z',f('#0f4f43')),P('M26 18L88 10L94 86L84 80L76 89L66 82L58 91L48 84L40 93L32 86Z',f('#8fb3f2')),P('M30 14H90V86l-7.500-6-7.500 6-7.500-6-7.500 6-7.500-6-7.500 6-7.500-6-7.500 6Z',f('#fff')),P('M30 14H90V30H30Z',f('#2443b0')),face(60,46),R(42,62,36,4,0,f('#ffcf3f')),R(42,70,24,4,0,f('#ffcf3f'))),
+ cook:L(P('M46 104L42 115H56L54 100ZM64 104L70 115H78L72 98Z',f('#0f4f43')),P('M50 22Q34 20 30 8Q44 8 54 16Q56 4 68 4Q66 14 62 18Q78 12 84 20Q74 28 60 24Z',f('#3f8f4f')),P('M36 24Q60 14 82 26Q96 60 76 94Q68 110 50 118Q56 104 44 90Q24 58 36 24Z',f('#d8283f')),P('M42 28Q34 58 52 88Q40 74 36 54Q34 36 42 28Z',f('#f0626f')),face(60,46,'#fff'),P('M38 66Q60 74 84 64L76 94Q66 100 50 97Z',f('#ffcf3f')),R(56,78,14,10,2,f('#fff3c4')))+L(P('M82 76H120Q117 94 101 94Q85 94 82 76Z',f('#14302a')),P('M86 76q5-10 11-4q6-8 11 0q5-2 7 4Z',f('#7cc06a'))),
+ fridge:L(P('M36 100h12v13h-12ZM72 100h12v13h-12Z',f('#0f4f43')),R(24,14,68,92,8,f('#5b9fb8')),R(30,8,62,92,8,f('#bfe3ec')),R(30,8,62,30,8,f('#e6f6f9')),R(82,18,5,12,2,f('#14302a')),R(82,48,5,20,2,f('#14302a')),face(58,60),R(38,16,14,14,1,f('#ffcf3f')),P('M60 16l5 5 5-5v10l-5 5-5-5Z',f('#c9184a')),E(43,69,5,3,f('#ff9fb5')),E(73,69,5,3,f('#ff9fb5'))),
+ kaprao:L(E(60,78,54,28,f('#2f7fb0')),E(60,76,45,21,f('#fff')),P('M24 76Q26 46 48 48Q70 50 70 78Q46 88 24 76Z',f('#fff8e6')),P('M62 82Q60 60 82 62Q104 66 98 80Q82 94 62 82Z',f('#8c4526')),P('M72 72l7-4 3 6-7 3ZM86 74l6-3 2 6-6 2Z',f('#c17a4c')),P('M84 64Q80 48 96 44Q102 58 84 64ZM94 74Q100 60 112 66Q108 80 94 74Z',f('#3f8f4f')),P('M34 48L40 32L56 34L68 26L78 40L74 54L58 58L46 60Z',f('#fff')),C(57,45,9.500,f('#ffb81c')),P('M64 72Q78 70 80 58Q84 72 66 77Z',f('#d8283f'))),
+ soup:L(P('M34 30Q24 20 34 8Q32 20 40 28ZM58 26Q48 16 58 4Q56 16 64 24ZM82 30Q72 20 82 8Q80 20 88 28Z',f('#fff')),R(44,96,32,12,2,f('#0f4f43')),P('M8 54H112Q108 102 60 102Q12 102 8 54Z',f('#c9184a')),P('M16 74Q60 92 104 74L100 82Q60 98 20 82Z',f('#ffcf3f')),E(60,54,52,16,f('#e5325b')),E(60,55,44,11,f('#ff8a3c')),P('M42 62Q32 40 58 36Q82 40 74 60H64Q68 50 58 49Q50 50 54 63Z',f('#ffb3a1')),P('M50 40l5 9 4-1-4-11ZM66 38l-3 11 4 2 6-10Z',f('#e8604c')),P('M80 58Q82 46 94 50Q100 58 90 62Z',f('#a7d14a')),P('M20 56Q28 44 38 52Q32 62 20 56Z',f('#3f8f4f'))),
+ ok:L(P('M16 86Q16 32 60 32Q104 32 104 86Z',f('#12704a')),P('M24 82Q28 46 54 40Q38 52 34 82Z',f('#3d9c74')),C(60,28,8,f('#ffcf3f')),R(6,84,108,12,3,f('#fff')),P('M34 62L42 54L54 65L80 40L88 48L54 80Z',f('#fff'))),
+ missing:L(E(60,76,54,28,f('#8fb8a8')),E(60,72,54,28,f('#fff')),E(60,72,36,16,f('#dcebe4')),P('M44 30Q46 10 62 10Q80 12 78 28Q76 38 67 42V48H57V36Q68 34 68 27Q67 20 61 20Q55 21 54 31Z',f('#ffb81c')),C(62,58,6,f('#ffb81c'))),
+ burnt:L(P('M20 66Q10 44 28 26L38 38Q34 18 54 4Q56 24 68 34L74 22Q90 44 80 66Z',f('#d8283f')),P('M30 66Q26 48 40 38L46 46Q46 32 56 26Q58 42 70 50Q72 60 68 66Z',f('#ff8a3c')),P('M42 66Q40 54 52 46Q62 56 58 66Z',f('#ffcf3f')),P('M86 68L112 56L116 64L88 80Z',f('#8c4526')),P('M6 64H94Q90 102 50 102Q10 102 6 64Z',f('#14302a')),P('M34 74l3-3 5 5 5-5 3 3-5 5 5 5-3 3-5-5-5 5-3-3 5-5ZM56 74l3-3 5 5 5-5 3 3-5 5 5 5-3 3-5-5-5 5-3-3 5-5Z',f('#fff'))),
+ plate:L(E(60,78,54,28,f('#ffb81c')),E(60,76,45,21,f('#fff')),P('M22 78Q22 40 60 38Q98 40 98 78Q60 98 22 78Z',f('#f7cf7a')),P('M46 48h6v5h-6ZM74 52h6v5h-6ZM60 80h6v5h-6ZM32 70h6v5h-6Z',f('#3f8f4f')),P('M62 46h6v5h-6ZM82 72h6v5h-6ZM46 80h6v5h-6Z',f('#e8604c')),P('M36 72Q28 50 48 48Q66 52 60 68H51Q54 59 47 59Q42 61 46 73Z',f('#ff9c88')),P('M64 76Q58 58 76 57Q92 62 85 76H77Q80 68 74 67Q70 68 73 78Z',f('#ff9c88')),P('M82 94A15 15 0 0 1 111 82Z',f('#7cb342')),P('M88 90A10 10 0 0 1 106 82Z',f('#d4ea9a')))
+ }})();
+
+/* ---------- 4 พิกเซล ---------- */
+const pixel=(()=>{
+ const c={k:'#15122e',w:'#ffffff',g:'#c3c9dc',s:'#ffcf9e',S:'#e9a06b',h:'#5b3426',r:'#ef3d5b',R:'#a81f45',y:'#ffd23f',o:'#ff8b2b',b:'#4f8cff',B:'#a8dcff',n:'#56c25a',N:'#2b7d46',p:'#ff93b0',m:'#8b4a2b',d:'#4a4f70'};
+ const draw=t=>{let o='',rows=t.trim().split('\n').map(r=>r.trim());rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(c[ch])o+=`<rect x="${x*7.5}" y="${y*7.5}" width="7.700" height="7.700" fill="${c[ch]}"/>`}));return o};
+ return {
+ customer:draw(`................
+ ....kkkkkk......
+ ...khhhhhhk.....
+ ..khhhhhhhhk....
+ ..khhsshsshk.g.g
+ ..khsssssssk.g.g
+ ..kskssskssk.ggg
+ ..kskssskssk..g.
+ ..kspsssspsk..g.
+ ...kssrrssk..ks.
+ ....kkkkkkkkbsk.
+ ...kbbbbbbbbbk..
+ ..kbkbbbbkkkk...
+ ..kskbbbbk......
+ ...kkddddk......
+ ....kkkkkk......`),
+ bill:draw(`..kkkkkkkkkkk...
+ ..kbbbbbbbbbk...
+ ..kbwwwwbbbbk...
+ ..kwwwwwwwwwk...
+ ..kwwkwwwkwwk.k.
+ k.kwwkwwwkwwkk..
+ .kkwpwwwwwpwk...
+ ..kwwwkkkwwwk...
+ ..kwwwwwwwwwk...
+ ..kwggggggwwk...
+ ..kwwwwwwwwwk...
+ ..kwggggwwwwk...
+ ..kwkwwkwwkwk...
+ ..k.kkk.kk.kk...
+ ...kk.....kk....
+ ..kk.......kkk..`),
+ cook:draw(`.....kkk........
+ ....khhhk.......
+ ...kkkkkkk......
+ ..khhhhhhhk..y..
+ .khhssssshhk.oy.
+ .khsssssssk.oro.
+ .kskssskssknnyn.
+ .kskssskskkkkkkk
+ .kspssspsk.kddk.
+ ..kssrrsk...kk..
+ ..kkkkkkk..ksk..
+ .krryyyrrkkrk...
+ kskryyyrkkrk....
+ kskyyyyykkk.....
+ .kkywwyyk.......
+ ..kkkkkkk.......`),
+ fridge:draw(`..kkkkkkkkkkk...
+ .kBBBBBBBBBBBk..
+ .kBwBBBBrrBkBk..
+ .kwBByyBrrBkBk..
+ .kBBByyBBBBBBk..
+ .kkkkkkkkkkkkk..
+ .kBBBBBBBBBBBk..
+ .kBwBBBBBBBkBk..
+ .kwBkBBBkBBkBk..
+ .kBBkBBBkBBkBk..
+ .kBpBBBBBpBBBk..
+ .kBBBkkkBBBBBk..
+ .kBBBBBBBBBBBk..
+ .kbbbbbbbbbbbk..
+ ..kkkkkkkkkkk...
+ ..kk.......kk...`),
+ kaprao:draw(`................
+ ................
+ .....kkkkk......
+ ...kkwwwwwkk....
+ ..kwwwyyywwwk...
+ ..kwwyywyywwknk.
+ ..kwwyyyyywknNnk
+ ..kkwwyyywwknnk.
+ .kwwkwwwwkmmrmkk
+ kgwwwkkkkmmrmnmk
+ kwwwwwwwkmomNmkk
+ kgwwwwwwwkmmmokk
+ .kwgwwwwwwkkkwk.
+ ..kkwwwwwwwwkk..
+ ....kkkkkkkk....
+ ................`),
+ soup:draw(`....w....w......
+ ...w....w....w..
+ ...w....w...w...
+ ....w....w..w...
+ .............w..
+ ..kkkkkkkkkkkk..
+ .koooppppoooook.
+ kooopprrppoonook
+ konoppoopponNnok
+ krkkoppookkkkkrk
+ krrrkkkkkrrrrrrk
+ .kryrryrryrryrk.
+ .krrrrrrrrrrrrk.
+ ..kRrrrrrrrrRk..
+ ...kkRRRRRRkk...
+ .....kkkkkk.....`),
+ ok:draw(`................
+ ......kyyk......
+ .......kk.......
+ ....kkkkkkkk....
+ ...knnnnnnnnk...
+ ..knwnnnnnnwnk..
+ .knwnnnnnnwwnnk.
+ .knnnnnnnwwnnnk.
+ .knwwnnnwwnnnnk.
+ .knnwwnwwnnnnnk.
+ .knnnwwwnnnnnNk.
+ .knnnnwnnnnnNNk.
+ kkkkkkkkkkkkkkkk
+ kwwwwwwwwwwwwwgk
+ .kkkkkkkkkkkkkk.
+ ................`),
+ missing:draw(`.....yyyyy......
+ ....yy...yy.....
+ .........yy.....
+ .......yyy......
+ .......yy.......
+ ................
+ .......yy.......
+ ....kkkkkkkk....
+ ..kkwwwwwwwwkk..
+ .kwwwggggggwwwk.
+ kwwggwwwwwwggwwk
+ kwwgwwwwwwwwgwwk
+ kwwggwwwwwwggwwk
+ .kwwwggggggwwwk.
+ ..kkwwwwwwwwkk..
+ ....kkkkkkkk....`),
+ burnt:draw(`......r.........
+ .....rr...r.....
+ ..r..ror..rr....
+ ..rr.roor.ror...
+ ..rorroyorror...
+ .rooooyyoooor...
+ .royyoyyyoyor...
+ kkkkkkkkkkkkk...
+ kdddddddddddkkkk
+ kdwdwdddwdwdkmmk
+ kddwdddddwddkkkk
+ kdwdwdddwdwdk...
+ .kdddwwwdddk....
+ ..kddddddddk....
+ ...kkkkkkkk.....
+ ................`),
+ plate:draw(`................
+ ................
+ .....kkkkkk.....
+ ...kkyyyyyykk...
+ ..kyynyyyoyyyk..
+ .kyyyyppppyynyk.
+ .kynyppyyppyyyk.
+ .kyyypryyyyppyk.
+ .kyoyyyynypyppk.
+ kwyyyyoyyyyyprwk
+ kwwyyyyyynyywnnk
+ kgwwwyyyywwwnnnk
+ .kggwwwwwwwwwkk.
+ ..kkggggggggkk..
+ ....kkkkkkkk....
+ ................`)
+ }})();
+
+const mix={...chalk,customer:chalk.garlic,cook:chalk.chili};
+const sets=[
+ ['mix','แบบผสม: ลายเส้นชอล์ก กับแก๊งวัตถุดิบ','น้องกระเทียมกับป้าพริกจากแบบ 3 วาดใหม่ด้วยเส้นชอล์กของแบบ 1',mix,['น้องกระเทียม','น้องบิล','ป้าพริก','พี่เย็น']],
+ ['paper','แบบ 3 ล้วน: กระดาษตัด แก๊งวัตถุดิบ','กระดาษสีซ้อนเป็นชั้น ไม่มีเส้นขอบ',paper,['น้องกระเทียม','น้องบิล','ป้าพริก','พี่เย็น']],
+ ['chalk','1. กระดานชอล์กหน้าร้าน','เส้นชอล์กสั่น ๆ ระบายไม่เต็มช่อง เหมือนป้าวาดเมนูเองทุกเช้า',chalk,['น้องหิว','น้องบิล','ป้าแจ๋ว','พี่เย็น']],
+ ['sticker','2. สติกเกอร์แก๊งสัตว์','เส้นหนา สีสด ขอบขาวแบบสติกเกอร์ แม่ครัวเป็นแมวส้ม ลูกค้าเป็นเป็ด',sticker,['เป็ดหิว','น้องบิล','ป้าส้ม','พี่เย็น']],
+ ['pixel','4. พิกเซลเกมตลับ','จุดสี่เหลี่ยมแบบเกมยุคเก่า ให้ความรู้สึกว่ากำลังเล่นเกมที่สุด',pixel,['น้องหิว','น้องบิล','ป้าแจ๋ว','พี่เย็น']]];
+const roles=[['customer','Frontend'],['bill','API'],['cook','Backend'],['fridge','Database']];
+const mock=a=>`<div class="mock"><p><b>ถ้าอยู่ในเกมจะประมาณนี้</b></p><div class="game">
+<div class="slip2"><div>${svg(a.cook,'ป้าพริก')}</div><div><b>วันนี้ทำแค่จานเดียวก็พอ</b>Server ตัวแรก ใช้เวลาราว 8 นาที</div><span class="btn">เรียนต่อ</span></div>
+<div><b>บัตรสะสมแต้ม</b><div class="dots10">${Array.from({length:10},(_,i)=>i<4?`<div>${svg(a[['kaprao','plate','soup','kaprao'][i]],'ได้แต้ม')}</div>`:'<i></i>').join('')}</div></div>
+<div class="wall">${[['kaprao','รู้จักร้านทั้งร้าน','เรียนแล้ว 3 บท'],['cook','เปิดครัวของตัวเอง','อีก 4 บท'],['fridge','ซื้อตู้เย็นเข้าร้าน','4 บท']].map(([k,t,d])=>`<div>${svg(a[k],'')}<p><b>${t}</b><span>${d}</span></p></div>`).join('')}</div></div></div>`;
+const things=[['kaprao','กะเพราไข่ดาว'],['plate','ข้าวผัดกุ้ง'],['soup','ต้มยำกุ้ง'],['ok','200 สำเร็จ'],['missing','404 ไม่เจอ'],['burnt','500 ครัวพัง']];
+document.querySelector('main').innerHTML=sets.map(([id,t,d,a,n])=>`<section id="${id}"><h2>${t}</h2><p>${d}</p>
+<div class="cast">${roles.map(([k,r],i)=>`<figure>${svg(a[k],n[i])}<figcaption><b>${n[i]}</b><span>${r}</span></figcaption></figure>`).join('')}</div>
+<div class="things">${things.map(([k,l])=>`<figure>${svg(a[k],l)}<figcaption>${l}</figcaption></figure>`).join('')}</div>
+<div class="scene" aria-hidden="true"><div>${svg(a.customer,'')}</div><div class="run">${svg(a.bill,'')}</div><div>${svg(a.cook,'')}</div></div>${id==='mix'||id==='paper'?mock(a):''}</section>`).join('');
+</script></body></html>

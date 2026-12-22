@@ -1,3 +1,4 @@
+import { art, chalk, chapterArt, dishes, lessonArt, stageArt } from './art.js';
 import { copyText, h } from './dom.js';
 import { answerCard, finishStep, loadState, state } from './api.js';
 import { renderers, stageForm } from './steps.js';
@@ -33,10 +34,10 @@ function homeView() {
   const bill = h('section.bill',
     h('h1', state.days.length === 0 ? 'วันนี้เริ่มจานแรกกัน' : today ? 'วันนี้ได้แต้มแล้ว จะเรียนต่อก็ได้' : 'วันนี้ทำแค่จานเดียวก็พอ'),
     lesson
-      ? h('div.bill-row', h('div', h('b', lesson.title), h('span', `${lesson.chapter.title} ใช้เวลาราว ${lesson.minutes} นาที`)),
+      ? h('div.bill-row', art(chapterArt[lesson.chapter.id].dish), h('div', h('b', lesson.title), h('span', `${lesson.chapter.title} ใช้เวลาราว ${lesson.minutes} นาที`)),
         h('a.main', { href: `#/lesson/${lesson.id}/${firstOpenStep(lesson)}` }, started ? 'เรียนต่อ' : 'เริ่มเรียน'))
-      : h('div.bill-row', h('div', h('b', 'เรียนครบทุกบทแล้ว'), h('span', 'เอาความรู้ไปทำโปรเจคของตัวเองต่อ')), h('a.main', { href: '#/project' }, 'เปิดสมุดโปรเจค')),
-    h('div.bill-row', h('div', h('b', 'ทบทวนของเก่า'),
+      : h('div.bill-row', art('mango'), h('div', h('b', 'เรียนครบทุกบทแล้ว'), h('span', 'เอาความรู้ไปทำโปรเจคของตัวเองต่อ')), h('a.main', { href: '#/project' }, 'เปิดสมุดโปรเจค')),
+    h('div.bill-row', art('bill'), h('div', h('b', 'ทบทวนของเก่า'),
       h('span', due ? `มี ${due} ใบรออยู่ ใช้เวลาไม่กี่นาที` : state.cards.length ? 'วันนี้ไม่มีอะไรต้องทบทวน' : 'เรียนจบหนึ่งบท แล้ววันรุ่งขึ้นจะมีบัตรให้ทบทวน')),
     due > 0 && h('a.second', { href: '#/review' }, 'ทบทวน')));
 
@@ -47,14 +48,14 @@ function homeView() {
     h('h2', 'บัตรสะสมแต้ม'),
     h('p', total ? `เรียนมาแล้ว ${total} วัน${run > 1 ? ` ติดกัน ${run} วัน` : ''}` : 'เรียนหนึ่งวันได้หนึ่งแต้ม'),
     h('div.stamp-grid', { role: 'img', 'aria-label': `ได้ ${onCard} จาก 10 แต้ม` },
-      Array.from({ length: 10 }, (_, i) => h(`span${i < onCard ? '.on' : ''}`, i < onCard ? '✓' : String(i + 1)))),
+      Array.from({ length: 10 }, (_, i) => h(`span${i < onCard ? '.on' : ''}`, i < onCard ? art(dishes[i % dishes.length]) : String(i + 1)))),
     h('p.note', 'หายไปหลายวันก็ไม่เป็นไร แต้มไม่หาย'));
 
   const board = h('section.board', h('h2', 'เมนูทั้งร้าน'), h('p', 'แนะนำให้เรียนตามลำดับ แต่จะเลือกบทไหนก่อนก็ได้'),
-    h('div.board-grid', chapters.map((c) => h('div.menu-group', h('h3', c.title), h('p', c.intro),
+    h('div.board-grid', chapters.map((c) => h('div.menu-group', art(chapterArt[c.id].board, { set: chalk }), h('div.menu-list', h('h3', c.title), h('p', c.intro),
       h('ul', c.lessons.map((l) => h(`li${lessonDone(l) ? '.done' : ''}${l === lesson ? '.next' : ''}`,
         h('a', { href: `#/lesson/${l.id}/${firstOpenStep(l)}` },
-          h('span.dish', l.title), h('span.dots'), h('span.time', lessonDone(l) ? 'เรียนแล้ว' : `${l.minutes} นาที`)))))))));
+          h('span.dish', l.title), h('span.dots'), h('span.time', lessonDone(l) ? 'เรียนแล้ว' : `${l.minutes} นาที`))))))))));
   return h('div.home', h('div.top', bill, stamps), board);
 }
 
@@ -94,7 +95,7 @@ function lessonView(id, part) {
     h('header', h('a.back', { href: '#/' }, 'กลับหน้าแรก'), h('p', lesson.title),
       h('nav.steps', { 'aria-label': 'ขั้นในบทนี้' }, lesson.steps.map((s, i) =>
         h(`a${isDone(s) ? '.done' : ''}`, { href: `#/lesson/${id}/${i + 1}`, 'aria-current': i === index ? 'step' : null, 'aria-label': `ขั้นที่ ${i + 1} ${s.title}`, title: s.title })))),
-    h('h1', step.title), content, h('footer', note, skip, nextButton));
+    h('h1', step.title), step.type === 'read' && index === 0 && !step.body.includes('data-art') ? h('div.with-picture', content, h(`div.picture${lessonArt[id].length > 1 ? '.many' : ''}`, lessonArt[id].map((name) => art(name)))) : content, h('footer', note, skip, nextButton));
   view.cleanup = () => content.cleanup?.();
   return view;
 }
@@ -102,12 +103,12 @@ function lessonView(id, part) {
 function endView(lesson) {
   const skipped = lesson.steps.filter((s) => !isDone(s));
   if (skipped.length) {
-    return h('article.lesson.end', h('h1', 'เกือบจบแล้ว'), h('p', 'ยังมีขั้นที่ข้ามไว้ กลับมาทำวันหลังก็ได้'),
+    return h('article.lesson.end', art('hourglass', { className: 'hero' }), h('h1', 'เกือบจบแล้ว'), h('p', 'ยังมีขั้นที่ข้ามไว้ กลับมาทำวันหลังก็ได้'),
       h('ul', skipped.map((s) => h('li', h('a', { href: `#/lesson/${lesson.id}/${lesson.steps.indexOf(s) + 1}` }, s.title)))),
       h('a.second', { href: '#/' }, 'กลับหน้าแรก'));
   }
   const next = nextLesson();
-  return h('article.lesson.end', h('div.big-stamp', 'เรียนแล้ว'), h('h1', `จบบท ${lesson.title}`),
+  return h('article.lesson.end', h('div.finished', art(chapterArt[lesson.chapter.id].dish), h('div.big-stamp', 'เรียนแล้ว')), h('h1', `จบบท ${lesson.title}`),
     h('p', 'สิ่งที่ควรจำจากบทนี้ พรุ่งนี้เกมจะเอามาถามอีกที'),
     h('dl.terms', lesson.cards.map((c) => h('div', h('dt', c.q), h('dd', c.a)))),
     h('div.actions', next && h('a.main', { href: `#/lesson/${next.id}/${firstOpenStep(next)}` }, `บทต่อไป: ${next.title}`), h('a.second', { href: '#/' }, 'พอแค่นี้สำหรับวันนี้')));
@@ -120,7 +121,7 @@ function reviewView() {
   const total = queue.length;
   const show = () => {
     if (!queue.length) {
-      root.replaceChildren(h('h1', total ? 'ทบทวนครบแล้ว' : 'วันนี้ไม่มีอะไรต้องทบทวน'),
+      root.replaceChildren(art(total ? 'cook' : 'pinto', { className: 'hero' }), h('h1', total ? 'ทบทวนครบแล้ว' : 'วันนี้ไม่มีอะไรต้องทบทวน'),
         h('p', total ? 'ใบที่จำได้จะเว้นนานขึ้น ใบที่ลืมจะกลับมาพรุ่งนี้' : 'บัตรจะโผล่มาในวันถัดจากที่เรียนจบแต่ละบท'), h('a.main', { href: '#/' }, 'กลับหน้าแรก'));
       updateNav();
       return;
@@ -138,7 +139,7 @@ function reviewView() {
     const rate = h('div.actions', { hidden: true },
       h('button.main', { onclick: (e) => grade(true, e.target) }, 'จำได้'), h('button.second', { onclick: (e) => grade(false, e.target) }, 'ยังไม่ได้'));
     const reveal = h('button.main', { onclick: () => { answer.hidden = rate.hidden = false; reveal.hidden = true; rate.firstChild.focus(); } }, 'ดูคำตอบ');
-    root.replaceChildren(h('p.note', `เหลือ ${queue.length} จาก ${total} ใบ`), h('h1', card.q), h('p.note', 'ลองตอบในใจหรือพูดออกมาก่อน'), answer, reveal, rate);
+    root.replaceChildren(art('bill', { className: 'hero' }), h('p.note', `เหลือ ${queue.length} จาก ${total} ใบ`), h('h1', card.q), h('p.note', 'ลองตอบในใจหรือพูดออกมาก่อน'), answer, reveal, rate);
   };
   show();
   return root;
@@ -157,14 +158,14 @@ function projectView(id = 'problem') {
   drawNav();
   const view = h('article.project',
     h('header', h('div', h('h1', 'สมุดโปรเจค'), h('p', 'คิดทีละขั้น แล้วได้ prompt ที่พร้อมใช้ คำตอบขั้นก่อนจะไหลไปขั้นถัดไปเอง')), copy),
-    nav, h('h2', stage.title), stageForm(stage),
+    nav, h('div.stage-title', art(stageArt[stage.id]), h('h2', stage.title)), stageForm(stage),
     h('footer', index > 0 && h('a.second', { href: `#/project/${stages[index - 1].id}` }, stages[index - 1].title),
       index + 1 < stages.length && h('a.main', { href: `#/project/${stages[index + 1].id}` }, `ต่อไป: ${stages[index + 1].title}`)));
   view.addEventListener('input', drawNav);
   return view;
 }
 
-const missing = () => h('article.lesson.end', h('h1', 'ไม่มีหน้านี้'), h('a.main', { href: '#/' }, 'กลับหน้าแรก'));
+const missing = () => h('article.lesson.end', art('missing', { className: 'hero' }), h('h1', 'ไม่มีหน้านี้'), h('a.main', { href: '#/' }, 'กลับหน้าแรก'));
 
 // ---- เปลี่ยนหน้า ----
 function updateNav() {
@@ -186,7 +187,7 @@ async function route(event) {
     app.replaceChildren(view);
     updateNav();
   } catch (error) {
-    app.replaceChildren(h('article.lesson.end', h('h1', 'เปิดเกมไม่ได้'), h('p', error.message), h('button.main', { onclick: () => location.reload() }, 'ลองใหม่')));
+    app.replaceChildren(h('article.lesson.end', art('burnt', { className: 'hero' }), h('h1', 'เปิดเกมไม่ได้'), h('p', error.message), h('button.main', { onclick: () => location.reload() }, 'ลองใหม่')));
   }
   const title = app.querySelector('h1');
   document.title = `${title?.textContent ?? ''} | ตามสั่ง`;
