@@ -1,0 +1,264 @@
+// ห้องฝึก: เขียนโค้ด ยิง request ดูหน้าเว็บ และตรวจงาน
+import { h, lessonHtml } from './dom.js';
+import { createEditor } from './editor.js';
+import { createTrack } from './track.js';
+import { checkLab, labFiles, saveLab, sendRequest } from './api.js';
+
+const langOf = (name) => (name.endsWith('.html') ? 'html' : 'js');
+
+export function resultList(results) {
+  return h('ul.results', results.map((r) =>
+    h(`li.${r.ok ? 'pass' : 'fail'}`, h('b', r.ok ? 'ผ่าน' : 'ยังไม่ผ่าน'), h('span', r.label, r.message && h('em', r.message)))));
+}
+
+export function hintBox(hints, solution) {
+  if (!hints?.length) return null;
+  const list = h('ol');
+  let shown = 0;
+  const button = h('button.quiet', {
+    onclick: () => {
+      if (shown < hints.length) list.append(h('li', hints[shown++]));
+      else if (confirm('ดูเฉลยเลยไหม ลองพิมพ์ตามเองหลังดูจะจำได้ดีกว่าคัดลอก')) solution(button);
+      button.textContent = shown < hints.length ? `ขอคำใบ้เพิ่ม (${shown}/${hints.length})` : 'ดูเฉลย';
+    },
+  }, 'ขอคำใบ้');
+  return h('div.hints', list, button);
+}
+
+const serverLog = (logs) => logs?.trim() && h('details.logs', h('summary', 'ข้อความจาก server'), h('pre', logs.trim()));
+
+// กล่องส่ง request แบบเดียวกับ Postman ย่อส่วน
+function createSender({ start, send }) {
+  const method = h('select', { 'aria-label': 'Method' }, ['GET', 'POST', 'PATCH', 'DELETE'].map((m) => h('option', m)));
+  const path = h('input', { value: start.path, 'aria-label': 'Path', spellcheck: false, autocomplete: 'off' });
+  const body = h('textarea', { rows: 3, value: start.body ?? '', 'aria-label': 'Body แบบ JSON', placeholder: '{ "menuId": 1 }', spellcheck: false });
+  const bodyRow = h('label.body-row', h('span', 'Body (JSON)'), body);
+  const button = h('button.main', 'ส่ง');
+  const answer = h('div.answer', { 'aria-live': 'polite' });
+  method.value = start.method;
+  const sync = () => { bodyRow.hidden = !['POST', 'PATCH'].includes(method.value); };
+  method.addEventListener('change', sync);
+  sync();
+
+  const form = h('form.sender', h('div.sender-row', method, path, button), bodyRow, answer);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!bodyRow.hidden && body.value.trim()) {
+      try { JSON.parse(body.value); } catch {
+        answer.replaceChildren(h('p.problem', 'Body ยังไม่ใช่ JSON ที่ถูกต้อง ชื่อช่องและข้อความต้องอยู่ใน " " และห้ามมีลูกน้ำตัวสุดท้าย'));
+        return;
+      }
+    }
+    button.disabled = true;
+    try {
+      const request = { method: method.value, path: path.value.trim() };
+      if (!bodyRow.hidden && body.value.trim()) request.body = body.value;
+      const { started, response, problem, logs } = await send(request);
+      if (!started.ok) answer.replaceChildren(h('p.problem', started.problem), serverLog(started.logs) || '');
+      else if (problem) answer.replaceChildren(h('p.problem', problem), serverLog(logs) || '');
+      else {
+        const isError = response.status >= 500;
+        answer.replaceChildren(
+          h('p', h(`strong.status.s${String(response.status)[0]}`, response.status), response.json !== undefined ? ' ตอบเป็น JSON' : ' ตอบเป็นข้อความ'),
+          h('pre.reply', response.json !== undefined ? JSON.stringify(response.json, null, 2) : response.text.replace(/<[^>]+>/g, ' ').trim()),
+          (isError && serverLog(logs)) || '');
+      }
+    } catch (error) {
+      answer.replaceChildren(h('p.problem', error.message));
+    }
+    button.disabled = false;
+  });
+  return form;
+}
+
+// ---- ขั้น "ลองส่ง request" ----
+export function requestStep(step, { done, passed }) {
+  const track = createTrack();
+  const reached = new Set();
+  const goals = h('ul.goals');
+  const after = h('div');
+  const draw = () => goals.replaceChildren(...step.goals.map((g, i) => {
+    const ok = passed || reached.has(i);
+    return h(`li${ok ? '.pass' : ''}`, h('span.tick', { 'aria-label': ok ? 'ทำแล้ว' : 'ยังไม่ทำ' }, ok ? '✓' : ''), g.label);
+  }));
+  const finish = () => after.replaceChildren(lessonHtml(step.after, 'prose.after'));
+  draw();
+  if (passed) finish();
+
+  const sender = createSender({
+    start: step.start,
+    send: async (request) => {
+      const result = await sendRequest(step.id, request);
+      const status = result.response?.status;
+      track.play({ ...request, status });
+      if (result.response) {
+        step.goals.forEach((g, i) => { if (g.test({ ...result.response })) reached.add(i); });
+        draw();
+        if (!passed && reached.size === step.goals.length) { finish(); done(); }
+      }
+      return result;
+    },
+  });
+  return h('div.wide', track.el, h('div.lab', h('div.brief', lessonHtml(step.body), goals), h('div.work', sender, after)));
+}
+
+// ---- ขั้น "เขียนโค้ด" ----
+export function codeStep(step, { done, passed }) {
+  const root = h('div.wide', h('p.loading', 'กำลังเปิดห้องฝึก...'));
+  const cleanups = [];
+  labFiles(step.id).then((files) => build(files)).catch((error) => root.replaceChildren(h('p.problem', error.message)));
+
+  function build(files) {
+    const track = createTrack({ db: step.db });
+    const report = h('div.report', { 'aria-live': 'polite' });
+    const after = h('div');
+    const names = Object.keys(step.files);
+    const editorHost = h('div');
+    const editors = {};
+    let dirty = true;
+    let saveTimer = null;
+
+    const changed = () => {
+      dirty = true;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(save, 700);
+    };
+    const save = () => {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      return saveLab(step.id, current()).catch(() => {});
+    };
+    cleanups.push(() => { if (saveTimer) save(); });
+    const current = () => Object.fromEntries(names.map((n) => [n, editors[n].value]));
+
+    const tabs = h('div.tabs', { role: 'tablist' });
+    for (const name of names) {
+      const locked = step.files[name].locked;
+      editors[name] = createEditor({ value: files[name], lang: langOf(name), readOnly: locked, label: name, oninput: changed, onrun: () => check() });
+      tabs.append(h('button', { type: 'button', role: 'tab', onclick: () => show(name) }, name.replace('public/', ''), locked && h('small', ' อ่านอย่างเดียว')));
+    }
+    const show = (name) => {
+      editorHost.replaceChildren(editors[name].el);
+      [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-selected', names[i] === name));
+    };
+    show(names[0]);
+
+    // หน้าเว็บของผู้เล่น
+    const frame = step.preview && h('iframe', { title: 'หน้าเว็บของฉัน' });
+    const page = frame && h('div.page', { hidden: true }, h('p.page-bar', 'หน้าเว็บของฉัน'), frame);
+    const link = h('a', { target: '_blank', rel: 'noopener', hidden: true }, 'เปิดในแท็บใหม่');
+    const pageErrors = h('div');
+    let onMessage = null;
+    const listen = (event) => {
+      if (!frame || event.source !== frame.contentWindow || event.data?.from !== 'tamsang-lab') return;
+      const { type, call, message, line } = event.data;
+      if (type === 'call') track.play(call);
+      if (type === 'error') {
+        pageErrors.replaceChildren(h('p.problem', `Error ในหน้าเว็บ${line ? ` บรรทัดที่ ${line}` : ''}: ${message}`));
+      }
+      onMessage?.(event.data);
+    };
+    window.addEventListener('message', listen);
+    cleanups.push(() => window.removeEventListener('message', listen));
+
+    const waitFor = (type, ms) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { onMessage = null; reject(new Error('หน้าเว็บไม่ตอบ ลองดูว่ามีลูปที่ไม่จบไหม')); }, ms);
+      onMessage = (data) => { if (data.type === type) { clearTimeout(timer); onMessage = null; resolve(data); } };
+    });
+    const openPage = (port) => {
+      link.href = `http://127.0.0.1:${port}/`;
+      link.hidden = false;
+      if (!frame) return null;
+      pageErrors.replaceChildren();
+      page.hidden = false;
+      const ready = waitFor('ready', 8000);
+      frame.src = `http://127.0.0.1:${port}/?t=${Date.now()}`;
+      return ready;
+    };
+
+    const showProblem = (started) => report.replaceChildren(h('p.problem', started.problem), serverLog(started.logs) || '');
+
+    const checkButton = h('button.main', { type: 'button', onclick: () => check() }, 'ตรวจงาน');
+    async function busy(button, text, job) {
+      const label = button.textContent;
+      const all = root.querySelectorAll('.actions button');
+      all.forEach((b) => { b.disabled = true; });
+      button.textContent = text;
+      try { await job(); } catch (error) { report.replaceChildren(h('p.problem', error.message)); }
+      all.forEach((b) => { b.disabled = false; });
+      button.textContent = label;
+    }
+
+    const check = () => !checkButton.disabled && busy(checkButton, 'กำลังตรวจ...', async () => {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      const outcome = await checkLab(step.id, current());
+      dirty = false;
+      if (!outcome.started.ok) return showProblem(outcome.started);
+      let results = outcome.results;
+      const ready = openPage(outcome.started.port);
+      if (step.uiChecks) {
+        await ready;
+        const answer = waitFor('results', 25000);
+        frame.contentWindow.postMessage(
+          { type: 'tamsang-check', checks: step.uiChecks.map((c) => ({ label: c.label, source: c.run.toString() })) },
+          new URL(frame.src).origin);
+        results = [...results, ...(await answer).results];
+      } else if (outcome.calls.length) {
+        track.play(outcome.calls.at(-1));
+      }
+      const ok = results.every((r) => r.ok);
+      report.replaceChildren(resultList(results), (!ok && serverLog(outcome.logs)) || '');
+      if (ok) { after.replaceChildren(lessonHtml(step.after, 'prose.after')); done(); }
+      report.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+
+    const runButton = step.preview && h('button.second', {
+      type: 'button',
+      onclick: () => busy(runButton, 'กำลังเปิด...', async () => {
+        const { started, response } = await sendRequest(step.id, { files: current(), fresh: true, method: 'GET', path: '/' });
+        dirty = false;
+        if (!started.ok) return showProblem(started);
+        report.replaceChildren(response?.status === 200 ? h('p.note', 'หน้าเว็บเปิดแล้ว ลองกดเล่นด้านล่างได้') : h('p.problem', 'server เปิดแล้ว แต่ส่งหน้าเว็บไม่ได้'));
+        await openPage(started.port);
+      }),
+    }, 'เปิดหน้าเว็บ');
+
+    const reset = h('button.quiet', {
+      type: 'button',
+      onclick: () => {
+        if (!confirm('ล้างโค้ดที่เขียนไว้ แล้วเริ่มจากโค้ดตั้งต้นใหม่ไหม')) return;
+        for (const n of names) editors[n].value = step.files[n].code;
+        changed();
+      },
+    }, 'เริ่มใหม่');
+
+    const solution = h('div');
+    const showSolution = (button) => {
+      button.hidden = true;
+      solution.replaceChildren(...names.filter((n) => step.files[n].solution).map((n) =>
+        h('div', h('p', h('b', `เฉลย ${n.replace('public/', '')}`)), createEditor({ value: step.files[n].solution, lang: langOf(n), readOnly: true, label: `เฉลย ${n}` }).el)));
+    };
+
+    const sender = step.tryIt && h('details.try', { open: !step.preview },
+      h('summary', 'ลองยิง request เอง'),
+      createSender({
+        start: step.tryIt,
+        send: async (request) => {
+          const result = await sendRequest(step.id, dirty ? { ...request, files: current() } : request);
+          dirty = false;
+          if (result.started.port) { link.href = `http://127.0.0.1:${result.started.port}/`; link.hidden = false; }
+          if (result.started.ok) track.play({ ...request, status: result.response?.status });
+          return result;
+        },
+      }));
+
+    if (passed) after.replaceChildren(lessonHtml(step.after, 'prose.after'));
+    root.replaceChildren(track.el, h('div.lab',
+      h('div.brief', lessonHtml(step.body), hintBox(step.hints, showSolution)),
+      h('div.work', tabs, editorHost, h('div.actions', checkButton, runButton, link, reset),
+        report, after, page, pageErrors, sender, solution)));
+  }
+  root.cleanup = () => cleanups.forEach((fn) => fn());
+  return root;
+}

@@ -1,0 +1,7 @@
+node_modules/
+# ความคืบหน้าและโค้ดฝึกในเครื่อง (ไม่เอาขึ้น git)
+data/
+workspace/
+.env
+*.log
+data-test-*/

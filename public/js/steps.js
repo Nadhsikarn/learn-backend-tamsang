@@ -1,0 +1,144 @@
+// วิธีแสดงแต่ละชนิดของขั้นในบทเรียน
+import { copyText, h, lessonHtml, shuffle } from './dom.js';
+import { createEditor } from './editor.js';
+import { codeStep, hintBox, requestStep } from './lab.js';
+import { runSql, saveField, state } from './api.js';
+import { buildPrompt, stageById, stageChecks } from '/content/workbook.js';
+
+const readStep = (step) => lessonHtml(step.body);
+
+function quizStep(step, { done }) {
+  const root = h('div.quiz');
+  const ask = (index) => {
+    const q = step.questions[index];
+    const why = h('p.why', { 'aria-live': 'polite' });
+    const buttons = shuffle(q.options.map((text, i) => ({ text, right: i === q.answer }))).map(({ text, right }) => {
+      const button = h('button.option', {
+        onclick: () => {
+          if (!right) {
+            button.classList.add('wrong');
+            button.disabled = true;
+            why.textContent = 'ยังไม่ใช่ ลองดูข้ออื่นอีกที';
+            return;
+          }
+          buttons.forEach((b) => { b.disabled = true; });
+          button.classList.add('right');
+          why.textContent = q.why;
+          if (index + 1 < step.questions.length) ask(index + 1);
+          else done();
+        },
+      }, text);
+      return button;
+    });
+    root.append(h('section', h('h3', q.q), h('div.options', buttons), why));
+  };
+  ask(0);
+  return root;
+}
+
+// แตะทีละอันตามลำดับ (ไม่ต้องลาก ใช้ได้ทั้งมือถือและคีย์บอร์ด)
+function orderStep(step, { done }) {
+  const pool = h('div.options');
+  const line = h('ol.sequence');
+  const why = h('p.why', { 'aria-live': 'polite' });
+  let next = 0;
+  for (const text of shuffle(step.items)) {
+    const button = h('button.option', {
+      onclick: () => {
+        if (text !== step.items[next]) {
+          button.classList.add('wrong');
+          why.textContent = 'ยังไม่ถึงตาอันนี้ มีอะไรต้องเกิดก่อนไหม';
+          return;
+        }
+        pool.querySelectorAll('.wrong').forEach((b) => b.classList.remove('wrong'));
+        next += 1;
+        line.append(h('li', text));
+        button.remove();
+        why.textContent = '';
+        if (next === step.items.length) { why.textContent = step.why; done(); } else pool.querySelector('button').focus();
+      },
+    }, text);
+    pool.append(button);
+  }
+  return h('div.quiz', h('p', `${step.prompt} แตะเลือกทีละข้อตามลำดับ`), line, pool, why);
+}
+
+const tableOf = (rows) => {
+  if (!rows.length) return h('p.note', 'ไม่มีแถวที่จะแสดง');
+  const columns = Object.keys(rows[0]);
+  return h('div.table-scroll', h('table',
+    h('thead', h('tr', columns.map((c) => h('th', c)))),
+    h('tbody', rows.map((r) => h('tr', columns.map((c) => h('td', String(r[c]))))))));
+};
+
+function sqlStep(step, { done }) {
+  const output = h('div.report', { 'aria-live': 'polite' });
+  const current = h('div');
+  const run = async () => {
+    try {
+      const result = await runSql(step.id, editor.value);
+      output.replaceChildren(
+        h(`p.${result.ok ? 'success' : 'problem'}`, result.ok ? 'ถูกต้อง' : result.message, result.error && h('small', ` (${result.error})`)),
+        result.rows.length ? h('div', h('h3', 'ผลลัพธ์'), tableOf(result.rows)) : '');
+      if (!result.error) current.replaceChildren(h('h3', `ตาราง ${step.table} หลังรัน`), tableOf(result.table));
+      if (result.ok) done();
+    } catch (error) {
+      output.replaceChildren(h('p.problem', error.message));
+    }
+  };
+  const editor = createEditor({ value: step.starter, lang: 'sql', label: 'คำสั่ง SQL', onrun: run });
+  editor.el.classList.add('small');
+  const showSolution = (button) => { button.hidden = true; editor.value = step.solution; };
+  // เปิดมาให้เห็นตารางก่อนเริ่มเขียน
+  runSql(step.id, `SELECT * FROM ${step.table}`).then((r) =>
+    current.childElementCount || current.replaceChildren(h('h3', `ตาราง ${step.table} ตอนนี้`), tableOf(r.table))).catch(() => {});
+  return h('div.wide', h('div.lab',
+    h('div.brief', lessonHtml(step.body), hintBox(step.hints, showSolution)),
+    h('div.work', editor.el, h('div.actions', h('button.main', { onclick: run }, 'รันคำสั่ง')), output, current)));
+}
+
+// ใช้ทั้งในบทเรียนและหน้าสมุดโปรเจค
+export function stageForm(stage, onpass) {
+  const checks = h('ul.goals');
+  const prompt = h('pre.prompt');
+  const saved = h('p.note', { role: 'status' }, 'บันทึกให้อัตโนมัติ');
+  const timers = {};
+  let announced = false;
+
+  const refresh = () => {
+    const results = stageChecks(stage, state.workbook);
+    checks.replaceChildren(...results.map((r) =>
+      h(`li${r.ok ? '.pass' : ''}`, h('span.tick', { 'aria-label': r.ok ? 'ครบแล้ว' : 'ยังขาด' }, r.ok ? '✓' : ''), r.label)));
+    prompt.textContent = buildPrompt(stage, state.workbook);
+    if (!announced && results.every((r) => r.ok)) { announced = true; onpass?.(); }
+  };
+  const fields = stage.fields.map((f) => {
+    const input = h('textarea', { rows: f.rows, value: state.workbook[f.id] ?? '', placeholder: `เช่น ${f.placeholder}` });
+    input.addEventListener('input', () => {
+      state.workbook[f.id] = input.value;
+      refresh();
+      saved.textContent = 'กำลังบันทึก...';
+      clearTimeout(timers[f.id]);
+      timers[f.id] = setTimeout(async () => {
+        try {
+          await saveField(f.id, input.value);
+          saved.textContent = 'บันทึกแล้ว';
+        } catch (error) {
+          saved.textContent = `ยังไม่ได้บันทึก: ${error.message}`;
+        }
+      }, 500);
+    });
+    return h('label.field', h('span', f.label), input);
+  });
+  const copy = h('button.main', { onclick: () => copyText(copy, prompt.textContent) }, 'คัดลอก prompt');
+  refresh();
+  return h('div.wide', h('p.lead', stage.why), h('div.stage',
+    h('div', fields, saved),
+    h('div', h('h3', 'เช็กก่อนไปต่อ'), checks, h('h3', 'Prompt ที่ได้'), h('p.note', 'เอาไปวางใน Claude หรือ AI ตัวอื่นได้เลย'), prompt, copy)));
+}
+
+const workbookStep = (step, { done, passed }) => stageForm(stageById[step.stage], passed ? null : done);
+
+export const renderers = {
+  read: readStep, quiz: quizStep, order: orderStep, request: requestStep, code: codeStep, sql: sqlStep, workbook: workbookStep,
+};
