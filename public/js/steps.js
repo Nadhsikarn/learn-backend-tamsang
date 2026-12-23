@@ -14,35 +14,40 @@ function withCook(content) {
   return { el: h('div.with-picture', content, side), mood: (ok) => side.replaceChildren(art(ok ? 'cook' : 'cookWorried')) };
 }
 
+// ข้อที่ตอบผิดจะกลับมาถามอีกรอบท้ายแบบทดสอบ จนกว่าจะตอบถูกในครั้งแรก
 function quizStep(step, { done }) {
   const root = h('div.quiz');
   const cook = withCook(root);
-  const ask = (index) => {
-    const q = step.questions[index];
+  const queue = step.questions.map((q) => ({ q, again: false }));
+  const ask = () => {
+    const { q, again } = queue.shift();
+    let missed = false;
     const why = h('div.why', { 'aria-live': 'polite' });
     const buttons = shuffle(q.options.map((text, i) => ({ text, right: i === q.answer }))).map(({ text, right }) => {
       const button = h('button.option', {
         onclick: () => {
           if (!right) {
             cook.mood(false);
+            if (!missed) queue.push({ q, again: true });
+            missed = true;
             button.classList.add('wrong');
             button.disabled = true;
-            why.replaceChildren(verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', 'ข้อที่เลือกขึ้นสีแดงแล้ว ลองคิดแล้วเลือกข้ออื่น'));
+            why.replaceChildren(verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', 'ลองคิดแล้วเลือกข้ออื่น ข้อนี้จะกลับมาถามอีกรอบตอนท้าย'));
             return;
           }
           buttons.forEach((b) => { b.disabled = true; });
           cook.mood(true);
           button.classList.add('right');
           why.replaceChildren(verdict(true, 'ถูกต้อง', q.why));
-          if (index + 1 < step.questions.length) ask(index + 1);
+          if (queue.length) ask();
           else done();
         },
       }, text);
       return button;
     });
-    root.append(h('section', h('h3', q.q), h('div.options', buttons), why));
+    root.append(h('section', again && h('p.note', 'ข้อนี้เมื่อกี้ตอบผิด ลองอีกรอบ'), h('h3', q.q), q.codeHtml && lessonHtml(q.codeHtml), h('div.options', buttons), why));
   };
-  ask(0);
+  ask();
   return cook.el;
 }
 
@@ -85,7 +90,7 @@ const tableOf = (rows) => {
     h('tbody', rows.map((r) => h('tr', columns.map((c) => h('td', String(r[c]))))))));
 };
 
-function sqlStep(step, { done }) {
+function sqlStep(step, { done, passed }) {
   const output = h('div.report', { 'aria-live': 'polite' });
   const current = h('div');
   const run = async () => {
@@ -95,19 +100,20 @@ function sqlStep(step, { done }) {
         result.ok ? verdict(true, 'ถูกต้อง') : verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', [result.message, result.error && h('small', ` (${result.error})`)]),
         result.rows.length ? h('div', h('h3', 'ผลลัพธ์'), tableOf(result.rows)) : '');
       if (!result.error) current.replaceChildren(h('h3', `ตาราง ${step.table} หลังรัน`), tableOf(result.table));
-      if (result.ok) done();
+      if (result.ok) done(); else help.tried();
     } catch (error) {
       output.replaceChildren(h('p.problem', error.message));
     }
   };
   const editor = createEditor({ value: step.starter, lang: 'sql', label: 'คำสั่ง SQL', onrun: run });
   editor.el.classList.add('small');
-  const showSolution = (button) => { button.hidden = true; editor.value = step.solution; };
+  const answer = h('div');
+  const help = hintBox(step.hints, { passed, solution: () => answer.replaceChildren(h('p', h('b', 'เฉลย')), h('pre.code', step.solution)) });
   // เปิดมาให้เห็นตารางก่อนเริ่มเขียน
   runSql(step.id, `SELECT * FROM ${step.table}`).then((r) =>
     current.childElementCount || current.replaceChildren(h('h3', `ตาราง ${step.table} ตอนนี้`), tableOf(r.table))).catch(() => {});
   return h('div.wide', h('div.lab',
-    h('div.brief', lessonHtml(step.body), hintBox(step.hints, showSolution)),
+    h('div.brief', lessonHtml(step.body), help.el, answer),
     h('div.work', editor.el, h('div.actions', h('button.main', { onclick: run }, 'รันคำสั่ง')), output, current)));
 }
 

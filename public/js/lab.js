@@ -19,31 +19,41 @@ export function resultList(results) {
     h(`li.${r.ok ? 'pass' : 'fail'}`, h('b', r.ok ? 'ผ่าน' : 'ยังไม่ผ่าน'), h('span', r.label, r.message && h('em', r.message))))));
 }
 
-export function hintBox(hints, solution) {
-  if (!hints?.length) return null;
+// คำใบ้เปิดหลังลองเองแล้วหนึ่งครั้ง ส่วนเฉลยเปิดเมื่อดูคำใบ้ครบและลองผิดมาแล้ว 3 ครั้ง
+const TRIES_FOR_ANSWER = 3;
+export function hintBox(hints, { solution, passed } = {}) {
   const list = h('ol');
+  const button = h('button.quiet', { type: 'button' });
+  const note = h('p.note');
   let shown = 0;
-  const button = h('button.quiet', {
-    onclick: () => {
-      if (shown < hints.length) list.append(h('li', hints[shown++]));
-      else if (confirm('ดูเฉลยเลยไหม ลองพิมพ์ตามเองหลังดูจะจำได้ดีกว่าคัดลอก')) solution(button);
-      button.textContent = shown < hints.length ? `ขอคำใบ้เพิ่ม (${shown}/${hints.length})` : 'ดูเฉลย';
-    },
-  }, 'ขอคำใบ้');
-  return h('div.hints', list, button);
+  let tries = passed ? TRIES_FOR_ANSWER : 0;
+  let answered = false;
+  const draw = () => {
+    const more = shown < hints.length;
+    button.hidden = tries === 0 || answered || (!more && (!solution || tries < TRIES_FOR_ANSWER));
+    button.textContent = more ? `ขอคำใบ้ (${shown + 1}/${hints.length})` : 'ดูเฉลย';
+    note.textContent = tries === 0 ? 'ลองคิดเองก่อนหนึ่งครั้ง แล้วคำใบ้จะเปิดให้'
+      : !more && solution && tries < TRIES_FOR_ANSWER ? `ลองอีก ${TRIES_FOR_ANSWER - tries} ครั้ง ถ้ายังไม่ได้ เฉลยจะเปิดให้` : '';
+  };
+  button.addEventListener('click', () => {
+    if (shown < hints.length) list.append(h('li', hints[shown++]));
+    else if (confirm('ดูเฉลยเลยไหม ดูแล้วลองปิดไว้และพิมพ์เองจากความจำ จะจำได้แม่นกว่า')) { answered = true; solution(); }
+    draw();
+  });
+  draw();
+  return { el: h('div.hints', list, button, note), tried: () => { tries += 1; draw(); } };
 }
 
 const serverLog = (logs) => logs?.trim() && h('details.logs', h('summary', 'ข้อความจาก server'), h('pre', logs.trim()));
 
 // กล่องส่ง request แบบเดียวกับ Postman ย่อส่วน
-function createSender({ start, send }) {
+function createSender({ send }) {
   const method = h('select', { 'aria-label': 'Method' }, ['GET', 'POST', 'PATCH', 'DELETE'].map((m) => h('option', m)));
-  const path = h('input', { value: start.path, 'aria-label': 'Path', spellcheck: false, autocomplete: 'off' });
-  const body = h('textarea', { rows: 3, value: start.body ?? '', 'aria-label': 'Body แบบ JSON', placeholder: '{ "menuId": 1 }', spellcheck: false });
+  const path = h('input', { 'aria-label': 'Path', placeholder: 'พิมพ์ path ขึ้นต้นด้วย /', spellcheck: false, autocomplete: 'off' });
+  const body = h('textarea', { rows: 3, 'aria-label': 'Body แบบ JSON', placeholder: 'เขียน JSON เอง เริ่มด้วย { และปิดด้วย }', spellcheck: false });
   const bodyRow = h('label.body-row', h('span', 'Body (JSON)'), body);
   const button = h('button.main', 'ส่ง');
   const answer = h('div.answer', { 'aria-live': 'polite' });
-  method.value = start.method;
   const sync = () => { bodyRow.hidden = !['POST', 'PATCH'].includes(method.value); };
   method.addEventListener('change', sync);
   sync();
@@ -51,6 +61,10 @@ function createSender({ start, send }) {
   const form = h('form.sender', h('div.sender-row', method, path, button), bodyRow, answer);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!path.value.trim().startsWith('/')) {
+      answer.replaceChildren(h('p.problem', 'Path ต้องขึ้นต้นด้วย / ลองพิมพ์ใหม่'));
+      return;
+    }
     if (!bodyRow.hidden && body.value.trim()) {
       try { JSON.parse(body.value); } catch {
         answer.replaceChildren(h('p.problem', 'Body ยังไม่ใช่ JSON ที่ถูกต้อง ชื่อช่องและข้อความต้องอยู่ใน " " และห้ามมีลูกน้ำตัวสุดท้าย'));
@@ -82,7 +96,7 @@ function createSender({ start, send }) {
 
 // ---- ขั้น "ลองส่ง request" ----
 function whyWrong({ method, path, status }) {
-  if (status === 404 && !path.startsWith('/api')) return `ครัวไม่มีที่อยู่ ${path} โจทย์ทุกข้อขึ้นต้นด้วย /api ลองเติมข้างหน้าดู`;
+  if (status === 404 && !path.startsWith('/api')) return `ครัวไม่มีที่อยู่ ${path} กลับไปอ่านกติกาตั้งชื่อ path ว่าต้องขึ้นต้นด้วยอะไร`;
   if (status === 404) return `ครัวไม่รู้จัก ${method} ${path} เช็กตัวสะกดและ method เทียบกับโจทย์ทีละตัว`;
   if (status === 400) return 'ที่อยู่ถูกแล้ว แต่ข้อมูลใน body ไม่ครบ อ่าน error ด้านล่างว่าขาดอะไร';
   return `ครัวตอบ ${status} มาแล้ว แต่ ${method} ${path} ไม่ตรงกับข้อที่เหลือ อ่านโจทย์อีกที`;
@@ -101,8 +115,8 @@ export function requestStep(step, { done, passed }) {
   draw();
   if (passed) finish();
 
+  const help = hintBox(step.hints, { passed });
   const sender = createSender({
-    start: step.start,
     send: async (request) => {
       const result = await sendRequest(step.id, request);
       const status = result.response?.status;
@@ -117,7 +131,10 @@ export function requestStep(step, { done, passed }) {
         if (!finished) {
           if (isNew) result.feedback = verdict(true, 'ถูกต้อง', left ? `เหลืออีก ${left} ข้อ` : 'ครบทุกข้อแล้ว');
           else if (hits.length) result.feedback = verdict(true, 'ข้อนี้ทำได้แล้ว', 'ลองข้อที่ยังไม่มีเครื่องหมายถูก');
-          else result.feedback = verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', whyWrong(result.response));
+          else {
+            help.tried();
+            result.feedback = verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', whyWrong(result.response));
+          }
         }
         draw();
         if (!passed && reached.size === step.goals.length) { finish(); done(); }
@@ -125,7 +142,7 @@ export function requestStep(step, { done, passed }) {
       return result;
     },
   });
-  return h('div.wide', track.el, h('div.lab', h('div.brief', lessonHtml(step.body), goals), h('div.work', sender, after)));
+  return h('div.wide', track.el, h('div.lab', h('div.brief', lessonHtml(step.body), goals, help.el), h('div.work', sender, after)));
 }
 
 // ---- ขั้น "เขียนโค้ด" ----
@@ -220,7 +237,7 @@ export function codeStep(step, { done, passed }) {
       saveTimer = null;
       const outcome = await checkLab(step.id, current());
       dirty = false;
-      if (!outcome.started.ok) return showProblem(outcome.started);
+      if (!outcome.started.ok) { help.tried(); return showProblem(outcome.started); }
       let results = outcome.results;
       const ready = openPage(outcome.started.port);
       if (step.uiChecks) {
@@ -235,7 +252,7 @@ export function codeStep(step, { done, passed }) {
       }
       const ok = results.every((r) => r.ok);
       report.replaceChildren(resultList(results), (!ok && serverLog(outcome.logs)) || '');
-      if (ok) { after.replaceChildren(lessonHtml(step.after, 'prose.after')); done(); }
+      if (ok) { after.replaceChildren(lessonHtml(step.after, 'prose.after')); done(); } else help.tried();
       report.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
 
@@ -260,16 +277,15 @@ export function codeStep(step, { done, passed }) {
     }, 'เริ่มใหม่');
 
     const solution = h('div');
-    const showSolution = (button) => {
-      button.hidden = true;
+    const showSolution = () => {
       solution.replaceChildren(...names.filter((n) => step.files[n].solution).map((n) =>
         h('div', h('p', h('b', `เฉลย ${n.replace('public/', '')}`)), createEditor({ value: step.files[n].solution, lang: langOf(n), readOnly: true, label: `เฉลย ${n}` }).el)));
     };
 
+    const help = hintBox(step.hints, { solution: showSolution, passed });
     const sender = step.tryIt && h('details.try', { open: !step.preview },
       h('summary', 'ลองยิง request เอง'),
       createSender({
-        start: step.tryIt,
         send: async (request) => {
           const result = await sendRequest(step.id, dirty ? { ...request, files: current() } : request);
           dirty = false;
@@ -281,7 +297,7 @@ export function codeStep(step, { done, passed }) {
 
     if (passed) after.replaceChildren(lessonHtml(step.after, 'prose.after'));
     root.replaceChildren(track.el, h('div.lab',
-      h('div.brief', lessonHtml(step.body), hintBox(step.hints, showSolution)),
+      h('div.brief', lessonHtml(step.body), help.el),
       h('div.work', tabs, editorHost, h('div.actions', checkButton, runButton, link, reset),
         report, after, page, pageErrors, sender, solution)));
   }

@@ -5,6 +5,7 @@ import database from './ch3-database.js';
 import connect from './ch4-connect.js';
 import project from './ch5-project.js';
 import ship from './ch6-ship.js';
+import { drills } from './drills.js';
 import { stageById } from './workbook.js';
 
 export const chapters = [overview, backend, database, connect, project, ship];
@@ -17,6 +18,11 @@ const lessonByStep = {};
 for (const chapter of chapters) {
   for (const lesson of chapter.lessons) {
     lesson.chapter = chapter;
+    const extra = drills[lesson.id];
+    if (extra) {
+      lesson.steps.push(...extra.steps);
+      lesson.minutes += extra.minutes;
+    }
     lesson.steps.forEach((step, i) => {
       step.id = `${lesson.id}.${i + 1}`;
       if (step.type === 'workbook') step.title = stageById[step.stage].title;

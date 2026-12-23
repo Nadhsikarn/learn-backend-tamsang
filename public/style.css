@@ -187,7 +187,7 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 80rem; margin: 0 au
 .logs { margin: .5rem 0; } .logs pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; max-height: 14rem; }
 summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
 .sender-row { display: flex; gap: .5rem; }
-.sender input, .sender select, .sender textarea, .field textarea { border: 2px solid var(--mint-deep); border-radius: 6px; padding: .45rem .7rem; background: #fff; }
+.sender input, .sender select, .sender textarea, .field textarea, .review textarea { border: 2px solid var(--mint-deep); border-radius: 6px; padding: .45rem .7rem; background: #fff; }
 .sender input, .sender select, .sender textarea { font-family: var(--code); font-size: .95rem; }
 .sender input { flex: 1; min-width: 0; }
 .sender textarea { width: 100%; display: block; }
@@ -204,6 +204,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 @keyframes stamp { from { scale: 1.7; opacity: 0; } }
 .finished { position: relative; width: 17rem; margin-bottom: 1.6rem; } .finished .art { width: 12rem; }
 .stage-title { display: flex; align-items: center; gap: 1rem; margin-bottom: .6rem; } .stage-title .art { width: 5rem; }
+.recall { margin-bottom: 1.2rem; } .recall details { padding: .5rem 0; border-bottom: 1px solid #d5e3dd; } .recall p { margin: 0 0 .4rem 1.2rem; }
 .review { max-width: 44rem; margin: 0 auto; } .review h1 { margin: .4rem 0 1rem; } .review > .note { margin-bottom: 1rem; }
 .card-answer { font-size: 1.2rem; background: #e3f4ea; padding: 1rem 1.2rem; border-radius: 6px; }
 .project > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }

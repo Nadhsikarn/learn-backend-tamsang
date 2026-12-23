@@ -138,7 +138,7 @@ export default {
             },
             'public/index.html': { locked: true, code: kitchenPage },
           },
-          tryIt: { method: 'PATCH', path: '/api/orders/1', body: '{ "status": "done" }' },
+          tryIt: true,
           hints: [
             "ตรวจค่า: if (status !== 'waiting' && status !== 'done') แล้วตอบ 400",
             "const result = db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id); แล้วเช็ก result.changes === 0",

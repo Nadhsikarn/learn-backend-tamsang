@@ -36,6 +36,13 @@ test('ทุกหมวด ทุกบท และทุกขั้นขอ
   assert.ok(stages.every((s) => paper[stageArt[s.id]]));
 });
 
+test('แบบทดสอบทุกข้อมีเฉลยที่มีจริง และคำถามไม่ซ้ำกันในชุดเดียว', () => {
+  for (const s of steps.filter((x) => x.type === 'quiz')) {
+    assert.equal(new Set(s.questions.map((q) => q.q)).size, s.questions.length, s.id);
+    for (const q of s.questions) assert.ok(q.options[q.answer] && q.why && new Set(q.options).size === q.options.length, q.q);
+  }
+});
+
 test('แยกคำสั่ง SQL โดยไม่ตัดกลางข้อความ', () => {
   assert.deepEqual(splitSql("SELECT 'a;b'; -- x;y\nSELECT 2;"), ["SELECT 'a;b'", '-- x;y\nSELECT 2']);
 });

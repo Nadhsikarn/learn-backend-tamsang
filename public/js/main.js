@@ -109,8 +109,8 @@ function endView(lesson) {
   }
   const next = nextLesson();
   return h('article.lesson.end', h('div.finished', art(chapterArt[lesson.chapter.id].dish), h('div.big-stamp', 'เรียนแล้ว')), h('h1', `จบบท ${lesson.title}`),
-    h('p', 'สิ่งที่ควรจำจากบทนี้ พรุ่งนี้เกมจะเอามาถามอีกที'),
-    h('dl.terms', lesson.cards.map((c) => h('div', h('dt', c.q), h('dd', c.a)))),
+    h('p', 'ก่อนไปต่อ ลองตอบในใจก่อนกดดูคำตอบ พรุ่งนี้เกมจะเอามาถามอีกที'),
+    h('div.recall', lesson.cards.map((c) => h('details', h('summary', c.q), h('p', c.a)))),
     h('div.actions', next && h('a.main', { href: `#/lesson/${next.id}/${firstOpenStep(next)}` }, `บทต่อไป: ${next.title}`), h('a.second', { href: '#/' }, 'พอแค่นี้สำหรับวันนี้')));
 }
 
@@ -127,7 +127,8 @@ function reviewView() {
       return;
     }
     const card = cardById[queue[0]];
-    const answer = h('div', { hidden: true }, h('p.card-answer', card.a),
+    const mine = h('textarea', { rows: 3, placeholder: 'พิมพ์เท่าที่จำได้ ไม่ต้องเหมือนเป๊ะ', 'aria-label': 'คำตอบของฉัน' });
+    const answer = h('div', { hidden: true }, h('h3', 'คำตอบ'), h('p.card-answer', card.a),
       h('p', h('a', { href: `#/lesson/${card.lesson.id}/1` }, `เปิดบท ${card.lesson.title}`)));
     const grade = async (remembered, button) => {
       button.disabled = true;
@@ -137,9 +138,13 @@ function reviewView() {
       }
     };
     const rate = h('div.actions', { hidden: true },
-      h('button.main', { onclick: (e) => grade(true, e.target) }, 'จำได้'), h('button.second', { onclick: (e) => grade(false, e.target) }, 'ยังไม่ได้'));
-    const reveal = h('button.main', { onclick: () => { answer.hidden = rate.hidden = false; reveal.hidden = true; rate.firstChild.focus(); } }, 'ดูคำตอบ');
-    root.replaceChildren(art('bill', { className: 'hero' }), h('p.note', `เหลือ ${queue.length} จาก ${total} ใบ`), h('h1', card.q), h('p.note', 'ลองตอบในใจหรือพูดออกมาก่อน'), answer, reveal, rate);
+      h('button.main', { onclick: (e) => grade(true, e.target) }, 'ตอบถูก'), h('button.second', { onclick: (e) => grade(false, e.target) }, 'ยังไม่ถูก'));
+    const giveUp = h('div.actions', { hidden: true }, h('button.main', { onclick: (e) => grade(false, e.target) }, 'ไปใบต่อไป'));
+    const open = (next) => { answer.hidden = next.hidden = false; ask.hidden = true; mine.readOnly = true; next.firstChild.focus(); };
+    const compare = h('button.main', { disabled: true, onclick: () => open(rate) }, 'เทียบคำตอบ');
+    const ask = h('div.actions', compare, h('button.quiet', { onclick: () => open(giveUp) }, 'นึกไม่ออก'));
+    mine.addEventListener('input', () => { compare.disabled = !mine.value.trim(); });
+    root.replaceChildren(art('bill', { className: 'hero' }), h('p.note', `เหลือ ${queue.length} จาก ${total} ใบ`), h('h1', card.q), h('label.field', h('span', 'ตอบจากความจำ'), mine), ask, answer, rate, giveUp);
   };
   show();
   return root;

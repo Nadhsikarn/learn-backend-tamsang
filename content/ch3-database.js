@@ -1,6 +1,6 @@
 import { code, lines } from './helpers.js';
 
-const seed = `
+export const seed = `
 CREATE TABLE menu (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL);
 INSERT INTO menu (name, price) VALUES ('กะเพราหมูสับ', 50), ('ข้าวผัดกุ้ง', 60), ('สุกี้แห้ง', 55), ('ต้มยำทะเล', 120), ('ไข่เจียว', 40);
 `;
@@ -56,14 +56,14 @@ export default {
         {
           type: 'sql', title: 'หยิบของทั้งหมด', seed, table: 'menu',
           body: '<p>ดึงทุกแถว ทุกคอลัมน์จากตาราง <code>menu</code></p>',
-          starter: 'SELECT ', solution: 'SELECT * FROM menu;',
+          starter: '', solution: 'SELECT * FROM menu;',
           hints: ['ดอกจัน * แปลว่าทุกคอลัมน์', 'SELECT * FROM ชื่อตาราง;'],
           check: (rows) => (rows.length === 5 && 'id' in rows[0] && 'price' in rows[0] ? '' : 'ต้องได้ครบ 5 แถว และมีทุกคอลัมน์'),
         },
         {
           type: 'sql', title: 'ลูกค้ามีงบ 55 บาท', seed, table: 'menu',
           body: '<p>หาอาหารที่ราคา<b>ไม่เกิน 55 บาท</b> เรียงจากถูกไปแพง</p>',
-          starter: 'SELECT * FROM menu\n', solution: 'SELECT * FROM menu\nWHERE price <= 55\nORDER BY price;',
+          starter: '', solution: 'SELECT * FROM menu\nWHERE price <= 55\nORDER BY price;',
           hints: ['"ไม่เกิน" เขียนว่า <=', 'WHERE มาก่อน ORDER BY เสมอ'],
           check: (rows) => {
             if (rows.length !== 3) return `ควรได้ 3 อย่าง ตอนนี้ได้ ${rows.length}`;
@@ -95,7 +95,7 @@ export default {
         {
           type: 'sql', title: 'เพิ่มเมนูใหม่', seed, table: 'menu',
           body: '<p>เพิ่ม <b>ผัดซีอิ๊ว</b> ราคา <b>55</b> ลงตาราง <code>menu</code></p>',
-          starter: 'INSERT INTO ', solution: "INSERT INTO menu (name, price) VALUES ('ผัดซีอิ๊ว', 55);",
+          starter: '', solution: "INSERT INTO menu (name, price) VALUES ('ผัดซีอิ๊ว', 55);",
           hints: ['บอกคอลัมน์ในวงเล็บแรก แล้วบอกค่าในวงเล็บหลัง VALUES ตามลำดับเดียวกัน', "ข้อความต้องอยู่ใน ' ' ส่วนตัวเลขไม่ต้อง"],
           check: (rows, db) => {
             const all = db.prepare('SELECT * FROM menu').all();
@@ -107,7 +107,7 @@ export default {
         {
           type: 'sql', title: 'กุ้งขึ้นราคา', seed, table: 'menu',
           body: '<p>แก้ราคา <b>ข้าวผัดกุ้ง</b> (id 2) เป็น <b>70</b> โดยจานอื่นราคาเท่าเดิม</p>',
-          starter: 'UPDATE menu ', solution: 'UPDATE menu SET price = 70 WHERE id = 2;',
+          starter: '', solution: 'UPDATE menu SET price = 70 WHERE id = 2;',
           hints: ['SET บอกว่าจะเปลี่ยนอะไร WHERE บอกว่าแถวไหน', 'UPDATE menu SET price = ... WHERE id = ...;'],
           check: (rows, db) => {
             const all = db.prepare('SELECT * FROM menu ORDER BY id').all();
@@ -161,12 +161,12 @@ export default {
             'server.js': {
               code: `${setup}${menuTable}
 app.get('/api/menu', (req, res) => {
-  // ดึงทุกแถวด้วย .all() แล้วส่งกลับ
+  // ดึงอาหารทุกแถวจาก database แล้วส่งกลับ
 
 });
 
 app.get('/api/menu/:id', (req, res) => {
-  // ดึงแถวเดียวด้วย .get(...) ถ้าไม่เจอตอบ 404
+  // ดึงแถวเดียวที่ id ตรงกัน ถ้าไม่เจอตอบ 404
 
 });
 
@@ -190,7 +190,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'GET', path: '/api/menu' },
+          tryIt: true,
           hints: [
             "route แรก: const menu = db.prepare('SELECT * FROM menu').all(); แล้ว res.json(menu);",
             "route สอง: db.prepare('SELECT * FROM menu WHERE id = ?').get(req.params.id)",
@@ -311,7 +311,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'POST', path: '/api/orders', body: '{ "customer": "ฟ้า", "dish": "กะเพรา", "qty": 1 }' },
+          tryIt: true,
           hints: [
             'if (!customer || !dish || !qty) แล้ว return ตอบ 400 เหมือนบทก่อน',
             "db.prepare('INSERT INTO orders (customer, dish, qty) VALUES (?, ?, ?)').run(customer, dish, qty)",

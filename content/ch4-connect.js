@@ -8,7 +8,7 @@ const style = `  <style>
     button { background: #0f5c4d; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
   </style>`;
 
-const page = (body) => `<!DOCTYPE html>
+export const page = (body) => `<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="utf-8">
@@ -62,7 +62,7 @@ app.post('/api/orders', (req, res) => {
 app.listen(3000);
 `;
 
-const orderPage = page(`  <h1>สั่งอาหาร</h1>
+export const orderPage = page(`  <h1>สั่งอาหาร</h1>
   <form id="order-form">
     <input id="dish" placeholder="ชื่ออาหาร">
     <input id="qty" type="number" value="1">
@@ -73,7 +73,7 @@ const orderPage = page(`  <h1>สั่งอาหาร</h1>
   <ul id="orders"></ul>
 `);
 
-const loadOrders = `async function loadOrders() {
+export const loadOrders = `async function loadOrders() {
   const response = await fetch('/api/orders');
   const orders = await response.json();
 
@@ -87,7 +87,7 @@ const loadOrders = `async function loadOrders() {
 loadOrders();
 `;
 
-const submitSolution = `document.querySelector('#order-form').addEventListener('submit', async (event) => {
+export const submitSolution = `document.querySelector('#order-form').addEventListener('submit', async (event) => {
   event.preventDefault();   // ไม่ให้หน้าเว็บโหลดใหม่
 
   const dish = document.querySelector('#dish').value;
@@ -417,7 +417,7 @@ loadMenu();
             },
             'public/index.html': { locked: true, code: orderPage },
           },
-          tryIt: { method: 'POST', path: '/api/orders', body: '{ "dish": "สุกี้แห้ง", "qty": 1 }' },
+          tryIt: true,
           hints: [
             'จุดแรก: อ่าน path ใน fetch เทียบกับ path ใน app.post ทีละตัวอักษร',
             'จุดที่สอง: backend แกะ JSON เป็นหรือยัง ดูด้านบนของ server.js',

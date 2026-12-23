@@ -1,3 +1,3 @@
 import { testLabs } from './labs.js';
 
-await testLabs(2, 3);
+await testLabs(2, 6);

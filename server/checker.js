@@ -45,6 +45,7 @@ export function splitSql(text) {
 }
 
 export function runSql(step, text) {
+  if (!splitSql(text).length) return { ok: false, message: 'ยังไม่ได้เขียนคำสั่ง ลองนึกก่อนว่าโจทย์ให้ดู เพิ่ม แก้ หรือลบ', rows: [], table: [], error: 'ว่างเปล่า' };
   const db = new DatabaseSync(':memory:');
   try {
     db.exec(step.seed);

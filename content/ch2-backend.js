@@ -78,7 +78,15 @@ export default {
               ['app.listen(3000);', 'เริ่มรอรับออเดอร์ที่ประตูหมายเลข 3000 เรียกว่า <b>port</b>'],
             ])}
             <p>ในวงเล็บของ route มีสองตัวเสมอ: <code>req</code> คือใบออเดอร์ที่เข้ามา และ <code>res</code> คือจานที่จะส่งกลับ</p>
-            ${code("app.get('/hello', (req, res) => {\n  res.send('สวัสดี');\n});")}`,
+            ${code("app.get('/hello', (req, res) => {\n  res.send('สวัสดี');\n});")}
+            <p><b>Path คือประตูของร้าน</b> แต่ละ route เฝ้าประตูบานเดียว</p>
+            ${lines([
+              ['/', 'ประตูหน้าร้าน คือหน้าแรกสุด <code>/</code> ตัวเดียวก็เป็น path ที่ครบแล้ว ไม่ต้องมีคำต่อท้าย'],
+              ['/hello', 'ประตูอีกบานชื่อ hello เป็นคนละบานกับ <code>/</code>'],
+              ['/api/menu', 'ประตูที่ชื่อยาวขึ้น ก็นับเป็นอีกบานหนึ่ง'],
+            ])}
+            <p>ครัวเทียบ path กับที่เขียนไว้ใน route ถ้าไม่มีบานไหนตรงเลยจะตอบ 404 ถึงโค้ดข้างในจะถูกหมดก็ตาม</p>
+            <p class="warn"><b>ตัวอย่างมีไว้ดูโครง</b> พอทำโจทย์ ให้เปลี่ยน path และข้อความตามที่โจทย์ขอเสมอ</p>`,
         },
         {
           type: 'code',
@@ -108,7 +116,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'GET', path: '/' },
+          tryIt: true,
           hints: [
             'หน้าตาเหมือนตัวอย่าง /hello ในหน้าก่อน เปลี่ยนแค่ path กับข้อความ',
             "เริ่มด้วย app.get('/', (req, res) => { แล้วปิดท้ายด้วย });",
@@ -119,14 +127,14 @@ app.listen(3000);
               label: 'GET / ตอบ 200',
               run: async (t) => {
                 const r = await t.get('/');
-                t.need(r.status === 200, `ได้ ${r.status} แปลว่ายังไม่มี route สำหรับ GET /`);
+                t.need(r.status === 200, r.status === 404 ? 'ได้ 404 แปลว่ายังไม่มี route ไหนเฝ้าประตู / (หน้าแรกสุด) เทียบ path ในโค้ดกับโจทย์ทีละตัวอักษร' : `ได้ ${r.status} ควรเป็น 200`);
               },
             },
             {
               label: 'ข้อความคือ "ครัวเปิดแล้ว"',
               run: async (t) => {
                 const r = await t.get('/');
-                t.need(r.status === 200, 'ต้องมี route ก่อน');
+                t.need(r.status === 200, 'ยังเข้าประตู / ไม่ได้ เลยยังไม่เห็นข้อความ แก้ข้อบนให้ผ่านก่อน');
                 t.need(r.text.includes('ครัวเปิดแล้ว'), `ตอนนี้ตอบว่า "${r.text.slice(0, 60)}"`);
               },
             },
@@ -185,7 +193,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'GET', path: '/api/menu' },
+          tryIt: true,
           hints: ["path คือ '/api/menu'", 'menu เป็นชื่อตัวแปร ไม่ต้องใส่เครื่องหมายคำพูด', 'บรรทัดข้างในคือ res.json(menu);'],
           checks: [
             {
@@ -278,7 +286,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'GET', path: '/api/menu/2' },
+          tryIt: true,
           hints: [
             'ดูตัวอย่าง tables ในหน้าก่อน เปลี่ยน tables เป็น menu',
             'const dish = menu.find((d) => d.id === Number(req.params.id));',
@@ -398,7 +406,7 @@ app.listen(3000);
 `,
             },
           },
-          tryIt: { method: 'POST', path: '/api/orders', body: '{ "menuId": 1, "qty": 2 }' },
+          tryIt: true,
           hints: [
             'app.use(express.json()); ต้องอยู่เหนือ route ถ้าลืม req.body จะเป็น undefined',
             'const { menuId, qty } = req.body; แล้วเช็ก if (!menuId || !qty)',
