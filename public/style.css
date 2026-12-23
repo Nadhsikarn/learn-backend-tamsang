@@ -102,6 +102,10 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 80rem; margin: 0 au
 /* บทเรียน */
 .lesson, .review, .project { background: var(--paper); padding: clamp(1.2rem, 3.5vw, 2.6rem); border-radius: 6px; }
 .lesson > header { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; margin-bottom: 1.4rem; }
+/* ลูกศรวาดด้วยเส้นขอบ จึงเปลี่ยนสีตามตัวหนังสือเอง */
+.back { display: inline-flex; align-items: center; gap: .55rem; padding: .4rem 0; color: var(--ink); font-weight: 600; text-decoration: none; }
+.back::before { content: ''; width: .5rem; height: .5rem; margin-left: .15rem; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
+.back:hover { color: var(--pink); }
 .lesson > header p { margin: 0; color: var(--ink-soft); }
 .steps { display: flex; gap: .4rem; margin-left: auto; }
 .steps a { width: 2.4rem; height: 1.5rem; display: grid; align-items: center; }
