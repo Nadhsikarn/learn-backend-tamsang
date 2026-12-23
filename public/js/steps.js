@@ -2,7 +2,7 @@
 import { copyText, h, lessonHtml, shuffle } from './dom.js';
 import { art } from './art.js';
 import { createEditor } from './editor.js';
-import { codeStep, hintBox, requestStep } from './lab.js';
+import { codeStep, hintBox, requestStep, verdict } from './lab.js';
 import { runSql, saveField, state } from './api.js';
 import { buildPrompt, stageById, stageChecks } from '/content/workbook.js';
 
@@ -19,7 +19,7 @@ function quizStep(step, { done }) {
   const cook = withCook(root);
   const ask = (index) => {
     const q = step.questions[index];
-    const why = h('p.why', { 'aria-live': 'polite' });
+    const why = h('div.why', { 'aria-live': 'polite' });
     const buttons = shuffle(q.options.map((text, i) => ({ text, right: i === q.answer }))).map(({ text, right }) => {
       const button = h('button.option', {
         onclick: () => {
@@ -27,13 +27,13 @@ function quizStep(step, { done }) {
             cook.mood(false);
             button.classList.add('wrong');
             button.disabled = true;
-            why.textContent = 'ยังไม่ใช่ ลองดูข้ออื่นอีกที';
+            why.replaceChildren(verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', 'ข้อที่เลือกขึ้นสีแดงแล้ว ลองคิดแล้วเลือกข้ออื่น'));
             return;
           }
           buttons.forEach((b) => { b.disabled = true; });
           cook.mood(true);
           button.classList.add('right');
-          why.textContent = q.why;
+          why.replaceChildren(verdict(true, 'ถูกต้อง', q.why));
           if (index + 1 < step.questions.length) ask(index + 1);
           else done();
         },
@@ -50,15 +50,16 @@ function quizStep(step, { done }) {
 function orderStep(step, { done }) {
   const pool = h('div.options');
   const line = h('ol.sequence');
-  const why = h('p.why', { 'aria-live': 'polite' });
+  const why = h('div.why', { 'aria-live': 'polite' });
   let next = 0;
   for (const text of shuffle(step.items)) {
     const button = h('button.option', {
       onclick: () => {
         if (text !== step.items[next]) {
           cook.mood(false);
+          pool.querySelectorAll('.wrong').forEach((b) => b.classList.remove('wrong'));
           button.classList.add('wrong');
-          why.textContent = 'ยังไม่ถึงตาอันนี้ มีอะไรต้องเกิดก่อนไหม';
+          why.replaceChildren(verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', 'ยังไม่ถึงตาอันนี้ มีอะไรต้องเกิดก่อนไหม'));
           return;
         }
         pool.querySelectorAll('.wrong').forEach((b) => b.classList.remove('wrong'));
@@ -66,8 +67,8 @@ function orderStep(step, { done }) {
         next += 1;
         line.append(h('li', text));
         button.remove();
-        why.textContent = '';
-        if (next === step.items.length) { why.textContent = step.why; done(); } else pool.querySelector('button').focus();
+        why.replaceChildren();
+        if (next === step.items.length) { why.replaceChildren(verdict(true, 'ถูกต้อง เรียงครบแล้ว', step.why)); done(); } else pool.querySelector('button').focus();
       },
     }, text);
     pool.append(button);
@@ -91,7 +92,7 @@ function sqlStep(step, { done }) {
     try {
       const result = await runSql(step.id, editor.value);
       output.replaceChildren(
-        h(`p.${result.ok ? 'success' : 'problem'}`, result.ok ? 'ถูกต้อง' : result.message, result.error && h('small', ` (${result.error})`)),
+        result.ok ? verdict(true, 'ถูกต้อง') : verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', [result.message, result.error && h('small', ` (${result.error})`)]),
         result.rows.length ? h('div', h('h3', 'ผลลัพธ์'), tableOf(result.rows)) : '');
       if (!result.error) current.replaceChildren(h('h3', `ตาราง ${step.table} หลังรัน`), tableOf(result.table));
       if (result.ok) done();

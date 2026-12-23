@@ -184,7 +184,7 @@ export default {
           goals: [
             { label: 'สั่งอาหารสำเร็จ ได้ 201', test: (r) => r.method === 'POST' && r.status === 201 },
             { label: 'ลืมบอกจำนวน (ลบ qty ออก) ได้ 400', test: (r) => r.method === 'POST' && r.status === 400 },
-            { label: 'ขอเมนูที่ไม่มีจริง เช่น /api/menu/99 ได้ 404', test: (r) => r.status === 404 },
+            { label: 'ขอเมนูที่ไม่มีจริง เช่น /api/menu/99 ได้ 404', test: (r) => r.path.startsWith('/api/menu/') && r.status === 404 },
           ],
           after: '<p>error ไม่ได้แปลว่าแอปพังเสมอไป 400 กับ 404 คือครัวกำลังบอกเราอย่างสุภาพว่าต้องแก้อะไร</p>',
         },

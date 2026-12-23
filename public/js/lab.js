@@ -7,10 +7,15 @@ import { checkLab, labFiles, saveLab, sendRequest } from './api.js';
 
 const langOf = (name) => (name.endsWith('.html') ? 'html' : 'js');
 
+// กล่องบอกผลแบบเดียวกันทุกแบบฝึก: เขียวคือถูก แดงคือยังผิด
+export const verdict = (ok, title, detail) =>
+  h(`div.verdict.${ok ? 'good' : 'wrong'}`, art(ok ? 'cook' : 'cookWorried'), h('div', h('b', title), detail && h('p', detail)));
+
 export function resultList(results) {
   const left = results.filter((r) => !r.ok).length;
-  return h('div', h(`div.verdict${left ? '' : '.good'}`, art(left ? 'cookWorried' : 'cook'),
-    h('b', left ? `เหลืออีก ${left} ข้อ ค่อย ๆ แก้ทีละจุด` : 'ผ่านครบทุกข้อ')), h('ul.results', results.map((r) =>
+  return h('div', left
+    ? verdict(false, `ยังผิดอยู่ ${left} ข้อ ลองแก้แล้วตรวจใหม่`, 'ดูข้อที่ขึ้นสีแดงด้านล่าง แก้ทีละข้อก็ได้')
+    : verdict(true, 'ถูกต้อง ผ่านครบทุกข้อ'), h('ul.results', results.map((r) =>
     h(`li.${r.ok ? 'pass' : 'fail'}`, h('b', r.ok ? 'ผ่าน' : 'ยังไม่ผ่าน'), h('span', r.label, r.message && h('em', r.message))))));
 }
 
@@ -56,14 +61,15 @@ function createSender({ start, send }) {
     try {
       const request = { method: method.value, path: path.value.trim() };
       if (!bodyRow.hidden && body.value.trim()) request.body = body.value;
-      const { started, response, problem, logs } = await send(request);
+      const { started, response, problem, logs, feedback } = await send(request);
       if (!started.ok) answer.replaceChildren(h('p.problem', started.problem), serverLog(started.logs) || '');
       else if (problem) answer.replaceChildren(h('p.problem', problem), serverLog(logs) || '');
       else {
         const isError = response.status >= 500;
         answer.replaceChildren(
+          feedback ?? '',
           h('p.answer-head', art(response.status < 400 ? 'ok' : isError ? 'burnt' : 'missing'), h(`strong.status.s${String(response.status)[0]}`, response.status), response.json !== undefined ? ' ตอบเป็น JSON' : ' ตอบเป็นข้อความ'),
-          h('pre.reply', response.json !== undefined ? JSON.stringify(response.json, null, 2) : response.text.replace(/<[^>]+>/g, ' ').trim()),
+          h('pre.reply', response.json !== undefined ? JSON.stringify(response.json, null, 2) : response.text.replace(/<title>.*?<\/title>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()),
           (isError && serverLog(logs)) || '');
       }
     } catch (error) {
@@ -75,6 +81,13 @@ function createSender({ start, send }) {
 }
 
 // ---- ขั้น "ลองส่ง request" ----
+function whyWrong({ method, path, status }) {
+  if (status === 404 && !path.startsWith('/api')) return `ครัวไม่มีที่อยู่ ${path} โจทย์ทุกข้อขึ้นต้นด้วย /api ลองเติมข้างหน้าดู`;
+  if (status === 404) return `ครัวไม่รู้จัก ${method} ${path} เช็กตัวสะกดและ method เทียบกับโจทย์ทีละตัว`;
+  if (status === 400) return 'ที่อยู่ถูกแล้ว แต่ข้อมูลใน body ไม่ครบ อ่าน error ด้านล่างว่าขาดอะไร';
+  return `ครัวตอบ ${status} มาแล้ว แต่ ${method} ${path} ไม่ตรงกับข้อที่เหลือ อ่านโจทย์อีกที`;
+}
+
 export function requestStep(step, { done, passed }) {
   const track = createTrack();
   const reached = new Set();
@@ -95,7 +108,17 @@ export function requestStep(step, { done, passed }) {
       const status = result.response?.status;
       track.play({ ...request, status });
       if (result.response) {
-        step.goals.forEach((g, i) => { if (g.test({ ...result.response })) reached.add(i); });
+        const hits = step.goals.flatMap((g, i) => (g.test(result.response) ? [i] : []));
+        const isNew = hits.some((i) => !reached.has(i));
+        const finished = passed || reached.size === step.goals.length;
+        hits.forEach((i) => reached.add(i));
+        const left = step.goals.length - reached.size;
+        // ทำครบแล้วยิงเล่นได้ตามใจ ไม่ต้องตัดสินถูกผิด
+        if (!finished) {
+          if (isNew) result.feedback = verdict(true, 'ถูกต้อง', left ? `เหลืออีก ${left} ข้อ` : 'ครบทุกข้อแล้ว');
+          else if (hits.length) result.feedback = verdict(true, 'ข้อนี้ทำได้แล้ว', 'ลองข้อที่ยังไม่มีเครื่องหมายถูก');
+          else result.feedback = verdict(false, 'ยังไม่ถูก ลองใหม่อีกที', whyWrong(result.response));
+        }
         draw();
         if (!passed && reached.size === step.goals.length) { finish(); done(); }
       }

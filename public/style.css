@@ -57,7 +57,6 @@ button:disabled { cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1rem 0; }
 .note { color: var(--ink-soft); font-size: .95rem; margin: 0; }
 .problem { color: var(--bad); font-weight: 600; overflow-wrap: anywhere; }
-.success { color: var(--good); font-weight: 600; }
 
 /* หัวเว็บ */
 .site { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem clamp(1rem, 4vw, 3rem); max-width: 80rem; margin: 0 auto; }
@@ -133,7 +132,7 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 80rem; margin: 0 au
 .option { text-align: left; background: #fff; border: 2px solid var(--mint-deep); border-radius: 8px; padding: .65rem 1rem; }
 .option:hover:not(:disabled) { border-color: var(--board); background: #f3faf6; }
 .option:disabled { color: var(--ink-soft); }
-.option.wrong { border-color: var(--bad); }
+.option.wrong { border-color: var(--bad); background: #fdeae8; color: var(--bad); }
 .option.right { border-color: var(--good); background: #e3f4ea; color: var(--ink); font-weight: 600; }
 .why:empty { display: none; }
 .sequence { padding-left: 1.6rem; } .sequence li { padding: .25rem 0; font-weight: 600; }
@@ -179,7 +178,10 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 80rem; margin: 0 au
 .pass .tick { background: var(--good); border-color: var(--good); color: #fff; }
 .results li { display: grid; grid-template-columns: 6rem 1fr; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid #d5e3dd; }
 .results .pass b { color: var(--good); } .results .fail b { color: var(--bad); }
-.verdict { display: flex; align-items: center; gap: 1rem; font-size: 1.15rem; margin: 1rem 0 .4rem; } .verdict .art { width: 5rem; } .verdict.good { color: var(--good); }
+.verdict { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; padding: .7rem 1.2rem .7rem .8rem; border: 2px solid; border-radius: 8px; }
+.verdict .art { width: 4.2rem; } .verdict b { font-size: 1.15rem; } .verdict p { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.verdict.good { color: var(--good); background: #e3f4ea; } .verdict.wrong { color: var(--bad); background: #fdeae8; animation: nudge .3s ease-out; }
+@keyframes nudge { 25% { translate: -6px 0; } 60% { translate: 5px 0; } }
 .answer-head { display: flex; align-items: center; gap: .7rem; } .answer-head .art { width: 3.6rem; }
 .results em { display: block; font-style: normal; color: var(--bad); overflow-wrap: anywhere; }
 .logs { margin: .5rem 0; } .logs pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; max-height: 14rem; }
