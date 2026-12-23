@@ -220,6 +220,24 @@ app.listen(3000);
                 t.need(r.status === 404, `ได้ ${r.status}`);
               },
             },
+            {
+              label: 'เพิ่มเมนูใน database แล้วเห็นทันที',
+              run: async (t) => {
+                t.db("INSERT INTO menu (id, name, price) VALUES (77, 'เมนูลับ', 99)");
+                const list = await t.get('/api/menu');
+                const one = await t.get('/api/menu/77');
+                t.db('DELETE FROM menu WHERE id = 77');
+                t.need(list.json?.some?.((d) => d.name === 'เมนูลับ'), 'เกมเพิ่มเมนูใน database แล้ว แต่ GET /api/menu ไม่เห็น ต้องถาม database ใหม่ทุกครั้งใน route');
+                t.need(one.json?.name === 'เมนูลับ', 'GET /api/menu/77 ไม่เห็นเมนูที่เพิ่งเพิ่ม ต้องถาม database ใน route');
+              },
+            },
+            {
+              label: 'id แปลก ๆ หลอกคำสั่ง SQL ไม่ได้',
+              run: async (t) => {
+                const r = await t.get('/api/menu/0 OR 1=1');
+                t.need(r.status === 404, `ส่ง id เป็น "0 OR 1=1" แล้วได้ ${r.status} ค่าจากลูกค้าหลุดเข้าไปเป็นคำสั่ง ใช้ ? แล้วส่งค่าใน .get( )`);
+              },
+            },
           ],
           after: '<p>ในโฟลเดอร์ <code>workspace/connect-db.2</code> จะมีไฟล์ <code>shop.db</code> โผล่ขึ้นมา นั่นแหละ database ของจริง</p>',
         },
@@ -329,18 +347,21 @@ app.listen(3000);
             {
               label: 'ข้อมูลไม่ครบ ได้ 400',
               run: async (t) => {
-                const r = await t.send('POST', '/api/orders', { customer: 'ฟ้า' });
-                t.need(r.status === 400, `ได้ ${r.status}`);
+                const full = { customer: 'ฟ้า', dish: 'กะเพรา', qty: 1 };
+                for (const field of Object.keys(full)) {
+                  const r = await t.send('POST', '/api/orders', { ...full, [field]: undefined });
+                  t.need(r.status === 400, `ไม่ส่ง ${field} แล้วได้ ${r.status} ควรเป็น 400`);
+                }
               },
             },
             {
-              label: "ชื่อที่มีเครื่องหมาย ' ก็บันทึกได้ (กัน SQL injection)",
+              label: "ข้อความที่มีเครื่องหมาย ' ก็บันทึกได้ (กัน SQL injection)",
               run: async (t) => {
                 const customer = "O'Neil'); DROP TABLE orders; --";
-                const r = await t.send('POST', '/api/orders', { customer, dish: 'ไข่เจียว', qty: 1 });
-                t.need(r.status === 201, 'คำสั่งเพี้ยนเพราะเครื่องหมายคำพูดในชื่อ ให้ใช้ ? แทนการต่อข้อความ');
+                const r = await t.send('POST', '/api/orders', { customer, dish: "Shepherd's pie", qty: 1 });
+                t.need(r.status === 201, 'คำสั่งเพี้ยนเพราะเครื่องหมายคำพูดในชื่อลูกค้าหรือชื่ออาหาร ให้ใช้ ? แทนการต่อข้อความ');
                 const list = await t.get('/api/orders');
-                t.need(list.json?.some((o) => o.customer === customer), 'ชื่อที่บันทึกไม่ตรงกับที่ส่งมา');
+                t.need(list.json?.some((o) => o.customer === customer && o.dish === "Shepherd's pie"), 'ข้อมูลที่บันทึกไม่ตรงกับที่ส่งมา');
               },
             },
             {

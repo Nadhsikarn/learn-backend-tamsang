@@ -160,12 +160,19 @@ app.listen(3000);
             <p><code>res.send('ข้อความ')</code> เหมาะให้คนอ่าน แต่หน้าเว็บอยากได้ข้อมูลเป็นชิ้น ๆ เอาไปจัดวางเอง ให้ใช้ <code>res.json( )</code></p>
             ${code("app.get('/api/shop', (req, res) => {\n  res.json({ name: 'ร้านป้าแจ๋ว', open: true });\n});")}
             <p>ใส่ object หรือ array ลงไปได้เลย Express แปลงเป็น JSON ให้</p>
+            <p><b>แล้วใช้ <code>res.send</code> ส่ง array ได้ไหม</b> ได้ผลเหมือนกัน เพราะ <code>res.send</code> เดาจากชนิดของที่ใส่เข้าไป</p>
+            ${lines([
+              ["res.send('สวัสดี')", 'เห็นว่าเป็นข้อความ ส่งไปแบบหน้าเว็บ (HTML)'],
+              ['res.send(menu)', 'เห็นว่าเป็น array เลยแอบเรียก <code>res.json</code> ให้'],
+              ['res.json(menu)', 'เป็น JSON เสมอ ไม่ต้องเดา'],
+            ])}
+            <p>ทำ API ให้ใช้ <code>res.json</code> ตลอด คนอ่านโค้ดรู้ทันทีว่าส่งข้อมูล และผลไม่เปลี่ยนไปตามชนิดของที่ใส่ เกมนี้จะตรวจเรื่องนี้ด้วย</p>
             <p>ทำไม path ขึ้นต้นด้วย <code>/api</code>? เป็นธรรมเนียมให้แยกออกว่าอันไหนส่งข้อมูล อันไหนส่งหน้าเว็บ</p>`,
         },
         {
           type: 'code',
           title: 'เปิดเมนูให้ลูกค้าดู',
-          body: '<p>มีรายการอาหารเก็บใน <code>menu</code> ให้แล้ว เขียน route <code>GET /api/menu</code> ที่ส่ง <code>menu</code> กลับไปทั้งก้อน</p>',
+          body: '<p>มีรายการอาหารเก็บใน <code>menu</code> ให้แล้ว เขียน route <code>GET /api/menu</code> ที่ส่ง <code>menu</code> กลับไปทั้งก้อนในแบบที่โปรแกรมเอาไปใช้ต่อได้</p>',
           files: {
             'server.js': {
               code: `import express from 'express';
@@ -216,7 +223,7 @@ app.listen(3000);
           after: '<p>เพิ่งสร้าง API ตัวแรก ใครก็ตามที่รู้ที่อยู่นี้ ขอเมนูไปแสดงในแบบของตัวเองได้</p>',
         },
       ],
-      cards: [{ q: 'res.send กับ res.json ใช้ต่างกันยังไง', a: 'res.json ส่ง object หรือ array เป็น JSON ให้โปรแกรมเอาไปใช้ต่อ ส่วน res.send เหมาะกับข้อความธรรมดา' }],
+      cards: [{ q: 'res.send กับ res.json ใช้ต่างกันยังไง', a: 'res.json ส่งเป็น JSON เสมอ ใช้กับ API ส่วน res.send เดาตามชนิดของที่ใส่ ข้อความจะไปแบบหน้าเว็บ จึงเหมาะกับข้อความธรรมดา' }],
     },
     {
       id: 'route-params',
@@ -428,6 +435,13 @@ app.listen(3000);
                 const r = await t.send('POST', '/api/orders', { menuId: 1 });
                 t.need(r.status === 400, `ได้ ${r.status} ต้องตรวจก่อนบันทึก`);
                 t.need(r.json?.error, 'บอกเหตุผลใน { error: "..." } ด้วย');
+              },
+            },
+            {
+              label: 'ไม่บอกหมายเลขอาหาร ก็ได้ 400',
+              run: async (t) => {
+                const r = await t.send('POST', '/api/orders', { qty: 2 });
+                t.need(r.status === 400, `ได้ ${r.status} ต้องตรวจให้ครบทั้งสองช่อง`);
               },
             },
             {

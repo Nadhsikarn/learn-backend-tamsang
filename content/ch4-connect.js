@@ -73,6 +73,15 @@ export const orderPage = page(`  <h1>สั่งอาหาร</h1>
   <ul id="orders"></ul>
 `);
 
+// แกล้งเปลี่ยนเมนูที่ครัวส่งมา หน้าเว็บที่พิมพ์ชื่ออาหารไว้เองจะไม่เปลี่ยนตาม
+export const liveMenu = {
+  label: 'ถ้าเมนูในร้านเปลี่ยน หน้าเว็บเปลี่ยนตาม',
+  run: async (t) => {
+    await t.replay([{ id: 9, name: 'เมนูทดสอบ', price: 77 }], '#menu');
+    await t.until(() => t.all('#menu li').length === 1 && /เมนูทดสอบ/.test(t.text('#menu')) && /77/.test(t.text('#menu')), 'เกมลองเปลี่ยนเมนูเหลือ 1 อย่าง แต่หน้าเว็บยังโชว์ของเดิม ใช้ค่าจากคำตอบของครัว ไม่พิมพ์ไว้เอง');
+  },
+};
+
 export const loadOrders = `async function loadOrders() {
   const response = await fetch('/api/orders');
   const orders = await response.json();
@@ -181,6 +190,7 @@ loadMenu();
               label: 'แสดงทั้งชื่อและราคา',
               run: async (t) => t.until(() => /กะเพราหมูสับ/.test(t.text('#menu')) && /50/.test(t.text('#menu')), 'ต้องเห็นทั้ง dish.name และ dish.price'),
             },
+            liveMenu,
           ],
           after: '<p>ข้อมูลเดินทางครบเส้นแล้ว: ตู้เย็น ครัว ใบออเดอร์ โต๊ะลูกค้า นี่คือ full-stack ชิ้นแรกของเธอ</p>',
         },

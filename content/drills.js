@@ -2,7 +2,7 @@
 // แต่ละชุดมีสามแนว: ทายผลจุดที่พลาดบ่อย, จับผิดโค้ดที่พัง, เขียนเองจากศูนย์
 import { code } from './helpers.js';
 import { seed } from './ch3-database.js';
-import { loadOrders, orderPage, page, shopServer, submitSolution } from './ch4-connect.js';
+import { liveMenu, loadOrders, orderPage, page, shopServer, submitSolution } from './ch4-connect.js';
 
 const TRAPS = 'จุดที่คนพลาดบ่อย';
 const quiz = (questions, title = TRAPS) => ({ type: 'quiz', title, questions });
@@ -36,6 +36,18 @@ const status = (label, method, path, body, want, message) => ({
     t.need(r.status === want, `${method} ${path} ได้ ${r.status} ควรเป็น ${want}${message ? ` ${message}` : ''}`);
   },
 });
+
+const newDrink = {
+  label: 'เพิ่มเครื่องดื่มใน database แล้วเห็นทันที',
+  run: async (t) => {
+    t.db("INSERT INTO drinks (id, name, price) VALUES (77, 'น้ำลับ', 5)");
+    const list = await t.get('/api/drinks');
+    const one = await t.get('/api/drinks/77');
+    t.db('DELETE FROM drinks WHERE id = 77');
+    t.need(list.json?.some?.((d) => d.name === 'น้ำลับ') && one.json?.name === 'น้ำลับ', 'เกมเพิ่มของใน database แล้ว แต่ route ไม่เห็น ต้องถาม database ใหม่ทุกครั้งใน route');
+  },
+};
+const safeDrinkId = status('id แปลก ๆ หลอกคำสั่ง SQL ไม่ได้', 'GET', '/api/drinks/0 OR 1=1', undefined, 404, 'ใช้ ? แล้วส่งค่าแยก');
 
 const dbSetup = `import express from 'express';
 import { DatabaseSync } from 'node:sqlite';
@@ -153,6 +165,7 @@ export const drills = {
     steps: [
       quiz([
         { q: 'ลูกค้าจะได้อะไร', code: "const menu = [{ name: 'กะเพรา' }];\napp.get('/api/menu', (req, res) => {\n  res.json('menu');\n});", options: ['รายการอาหาร', 'ข้อความคำว่า menu', '404'], answer: 1, why: "'menu' ที่มีเครื่องหมายคำพูดคือข้อความ ไม่ใช่ตัวแปร menu" },
+        { q: 'ทำไม res.send(menu) ที่ menu เป็น array ถึงได้ JSON เหมือน res.json(menu)', options: ['Express เห็นว่าเป็น array เลยแปลงให้', 'ทุกอย่างที่ส่งเป็น JSON อยู่แล้ว', 'เบราว์เซอร์แปลงให้เอง'], answer: 0, why: 'res.send เดาจากชนิดข้อมูล ถ้าใส่ข้อความจะไม่ได้ JSON ทำ API จึงใช้ res.json ให้ชัดไปเลย' },
         { q: 'ข้อไหนเป็นรายการอาหารสองจานที่เขียนถูก', options: ["[{ name: 'ก' }, { name: 'ข' }]", "{ name: 'ก' }, { name: 'ข' }", "[ name: 'ก', name: 'ข' ]"], answer: 0, why: 'หลายชิ้นต้องอยู่ใน [ ] แต่ละชิ้นอยู่ใน { } ของตัวเอง คั่นด้วยลูกน้ำ' },
         { q: 'มีสอง route ที่ path เดียวกัน ลูกค้าจะได้อันไหน', code: "app.get('/api/a', (req, res) => { res.json({ n: 1 }); });\napp.get('/api/a', (req, res) => { res.json({ n: 2 }); });", options: ['{ n: 1 }', '{ n: 2 }', 'ได้ทั้งคู่'], answer: 0, why: 'Express ไล่จากบนลงล่าง เจออันแรกที่ตรงแล้วส่งคำตอบ อันหลังจึงไม่ได้ทำงาน' },
       ]),
@@ -188,7 +201,7 @@ export const drills = {
     steps: [
       quiz([
         { q: 'เรียก /api/menu/2 แล้วทำไมไม่เจออาหาร ทั้งที่มี id 2', code: 'const dish = menu.find((d) => d.id === req.params.id);', options: ['find ใช้กับ array ไม่ได้', "req.params.id เป็นข้อความ '2' ไม่เท่ากับเลข 2", 'ต้องเริ่มนับจาก 0'], answer: 1, why: '=== ดูชนิดด้วย ต้องแปลงเป็นตัวเลขก่อนเทียบ' },
-        { q: 'เรียก /api/menu/99 (ไม่มีจริง) จะเกิดอะไรในหน้าต่าง server', code: "if (!dish) {\n  res.status(404).json({ error: 'ไม่มี' });\n}\nres.json(dish);", options: ['ปกติดี', 'error ว่าส่งคำตอบซ้ำ เพราะลืม return', 'server ปิดตัว'], answer: 1, why: 'ตอบ 404 แล้วโค้ดยังไหลไปถึง res.json อีกรอบ หนึ่งคำขอตอบได้ครั้งเดียว' },
+        { q: 'เรียก /api/menu/99 (ไม่มีจริง) จะเกิดอะไรฝั่ง server', code: "if (!dish) {\n  res.status(404).json({ error: 'ไม่มี' });\n}\nres.json({ name: dish.name });", options: ['ตอบ 404 แล้วหยุดเรียบร้อย', 'ตอบ 404 แล้วยังทำต่อ จนพังที่ dish.name', 'server ปิดตัว'], answer: 1, why: 'การตอบไม่ได้หยุด function ต้องมี return ลูกค้าได้ 404 แต่ฝั่ง server ขึ้น error เพราะ dish เป็น undefined' },
         { q: 'เรียก /api/menu/popular จะเข้า route ไหน', code: "app.get('/api/menu/:id', ...);        // A\napp.get('/api/menu/popular', ...);    // B", options: ['A', 'B', 'ทั้งคู่'], answer: 0, why: ':id รับอะไรก็ได้ รวมถึงคำว่า popular และอยู่ข้างบนจึงได้ก่อน ให้เอา path ที่เจาะจงไว้บนเสมอ' },
         { q: "path เขียนว่า '/api/tables/:tableId' ต้องอ่านค่าจากไหน", options: ['req.params.id', 'req.params.tableId', 'req.tableId'], answer: 1, why: 'ชื่อหลังเครื่องหมาย : คือชื่อช่องใน req.params ต้องตรงกัน' },
       ]),
@@ -341,6 +354,7 @@ app.listen(3000);
           gives('GET /api/drinks ได้ 3 อย่าง', '/api/drinks', (j) => Array.isArray(j) && j.length === 3, 'ควรได้ 3 อย่าง'),
           gives('GET /api/drinks/2 ได้น้ำเปล่า', '/api/drinks/2', (j) => j?.name === 'น้ำเปล่า', 'ควรได้น้ำเปล่าชิ้นเดียว ไม่ใช่ array'),
           status('GET /api/drinks/99 ตอบ 404', 'GET', '/api/drinks/99', undefined, 404),
+          newDrink, safeDrinkId,
         ],
         after: '<p>SQL อยู่ในเครื่องหมายคำพูด โปรแกรมจึงไม่เตือนตอนสะกดผิด จะรู้ก็ตอนมีคนเรียก ต้องลองยิงทุก route</p>',
       },
@@ -376,6 +390,7 @@ app.listen(3000);
           gives('/cheap ได้ 2 อย่าง', '/api/drinks/cheap', (j) => Array.isArray(j) && j.length === 2 && j.every((d) => d.price < 30), 'ควรได้เฉพาะที่ต่ำกว่า 30'),
           gives('/api/drinks/1 ได้ชาเย็น', '/api/drinks/1', (j) => j?.name === 'ชาเย็น', 'ควรได้ชาเย็นชิ้นเดียว'),
           status('/api/drinks/50 ตอบ 404', 'GET', '/api/drinks/50', undefined, 404),
+          newDrink, safeDrinkId,
         ],
         after: '<p>เอาเรื่องลำดับ route จากบทก่อนมาใช้ด้วยได้แล้ว ความรู้เริ่มต่อกันเป็นเส้น</p>',
       },
@@ -422,7 +437,7 @@ app.listen(3000);
         hints: ['ดูในรายการออเดอร์ว่า dish กับ qty อยู่ถูกช่องไหม', 'คำตอบไม่มี id เพราะถามผิดชื่อช่อง', 'มีค่าหนึ่งที่ยังต่อข้อความเข้า SQL ตรง ๆ'],
         checks: [
           { label: 'บันทึกถูกช่อง และตอบ id กลับมา', run: async (t) => { const r = await t.send('POST', '/api/orders', { customer: 'ฟ้า', dish: 'สุกี้', qty: 2 }); t.need(r.status === 201, `ได้ ${r.status} ควรเป็น 201`); const list = await t.get('/api/orders'); t.need(list.json?.[0]?.dish === 'สุกี้' && list.json[0].qty === 2, `ใน database เป็น dish: ${list.json?.[0]?.dish}, qty: ${list.json?.[0]?.qty}`); t.need(r.json?.id, 'คำตอบยังไม่มี id'); } },
-          { label: "ลูกค้าชื่อ O'Neil ก็สั่งได้", run: async (t) => { const r = await t.send('POST', '/api/orders', { customer: "O'Neil", dish: 'ไข่เจียว', qty: 1 }); t.need(r.status === 201, `ได้ ${r.status} เครื่องหมาย ' ในชื่อทำให้คำสั่งเพี้ยน`); } },
+          { label: "ลูกค้าชื่อ O'Neil ก็สั่งได้", run: async (t) => { const r = await t.send('POST', '/api/orders', { customer: "O'Neil", dish: "Shepherd's pie", qty: 1 }); t.need(r.status === 201, `ได้ ${r.status} เครื่องหมาย ' ในข้อมูลทำให้คำสั่งเพี้ยน`); } },
         ],
         after: '<p>บั๊กสลับช่องไม่มี error ให้เห็น ต้องเปิดดูข้อมูลใน database หลังบันทึกเสมอ</p>',
       },
@@ -458,9 +473,13 @@ app.listen(3000);
         hints: ['สามจังหวะเดิม: หยิบ ตรวจ ทำ', 'คำสั่งที่เปลี่ยนข้อมูลลงท้ายด้วยอะไร', 'ลบแล้ว changes เป็น 0 แปลว่าอะไร'],
         checks: [
           { label: 'เพิ่มสองออเดอร์ได้', run: async (t) => { for (const customer of ['ฟ้า', 'ต้น']) { const r = await t.send('POST', '/api/orders', { customer, dish: 'สุกี้', qty: 1 }); t.need(r.status === 201 && r.json?.id, `ได้ ${r.status} ต้องเป็น 201 พร้อม id`); } } },
-          status('ข้อมูลไม่ครบ ได้ 400', 'POST', '/api/orders', { customer: 'ฟ้า' }, 400),
+          status('ไม่มี customer ได้ 400', 'POST', '/api/orders', { dish: 'สุกี้', qty: 1 }, 400),
+          status('ไม่มี dish ได้ 400', 'POST', '/api/orders', { customer: 'ฟ้า', qty: 1 }, 400),
+          status('ไม่มี qty ได้ 400', 'POST', '/api/orders', { customer: 'ฟ้า', dish: 'สุกี้' }, 400),
+          status('id แปลก ๆ ลบของคนอื่นไม่ได้', 'DELETE', '/api/orders/0 OR 1=1', undefined, 404, 'ค่าจากลูกค้าหลุดเข้าไปเป็นคำสั่ง ใช้ ? แล้วส่งค่าใน .run( )'),
           { label: 'ลบออเดอร์ 1 แล้วเหลือเฉพาะของต้น', run: async (t) => { const r = await t.send('DELETE', '/api/orders/1'); t.need(r.status === 200, `ได้ ${r.status}`); const list = await t.get('/api/orders'); t.need(list.json?.length !== 0, 'หายหมดทุกออเดอร์ ลืม WHERE'); t.need(list.json?.length === 1 && list.json[0].customer === 'ต้น', 'ลบไม่ตรงออเดอร์'); } },
           status('ลบซ้ำอีกครั้ง ได้ 404', 'DELETE', '/api/orders/1', undefined, 404),
+          status("ข้อความที่มีเครื่องหมาย ' ก็บันทึกได้", 'POST', '/api/orders', { customer: "O'Neil", dish: "Shepherd's pie", qty: 1 }, 201, 'ใช้ ? แทนการต่อข้อความ'),
         ],
         after: '<p>ทำได้ทั้งเพิ่ม อ่าน และลบ เหลือแก้ (UPDATE) ซึ่งรออยู่ในบทสุดท้าย</p>',
       },
@@ -490,6 +509,7 @@ app.listen(3000);
         uiChecks: [
           { label: 'มีอาหาร 3 รายการ', run: async (t) => t.until(() => t.all('#menu li').length === 3, 'ยังไม่มี li ครบ 3 อันใน #menu') },
           { label: 'เห็นชื่อและราคา ไม่มี undefined', run: async (t) => t.until(() => /กะเพราหมูสับ/.test(t.text('#menu')) && /50/.test(t.text('#menu')) && !/undefined/.test(t.text('#menu')), 'ชื่ออาหารยังไม่ขึ้น หรือยังมีคำว่า undefined') },
+          liveMenu,
         ],
         after: '<p>สามบั๊กนี้คือสามอันดับแรกของคนต่อ frontend กับ backend เจอครบแล้ว คราวหน้าจะหาเจอเร็ว</p>',
       },
@@ -509,6 +529,7 @@ app.listen(3000);
           { label: 'เรียก /api/menu', run: async (t) => t.until(() => t.calls.some((c) => c.path === '/api/menu'), 'ยังไม่เห็น fetch ออกไป ถ้าเขียน function แล้ว เรียกใช้หรือยัง') },
           { label: '#total ขึ้นว่า มี 3 เมนู', run: async (t) => t.until(() => t.text('#total').replace(/\s+/g, ' ') === 'มี 3 เมนู', 'ข้อความใน #total ยังไม่ตรง') },
           { label: '#names มีเฉพาะชื่อ 3 จาน', run: async (t) => t.until(() => t.all('#names li').length === 3 && !/\d/.test(t.text('#names')) && /สุกี้แห้ง/.test(t.text('#names')), 'ต้องมี 3 รายการ และไม่ต้องมีราคา') },
+          { label: 'ถ้าเมนูในร้านเปลี่ยน หน้าเว็บเปลี่ยนตาม', run: async (t) => { await t.replay([{ id: 9, name: 'เมนูทดสอบ', price: 77 }], '#total', '#names'); await t.until(() => t.text('#total').replace(/\s+/g, ' ') === 'มี 1 เมนู' && t.text('#names') === 'เมนูทดสอบ', 'เกมลองเปลี่ยนเมนูเหลือ 1 อย่าง แต่หน้าเว็บยังโชว์ของเดิม ใช้ค่าจาก menu ไม่พิมพ์ไว้เอง'); } },
         ],
         after: '<p>เขียน fetch เองได้ทั้งไฟล์แล้ว โครงนี้ใช้ดึงข้อมูลอะไรก็ได้</p>',
       },

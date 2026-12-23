@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,6 +27,12 @@ export async function stopLab() {
 }
 
 const labDir = (stepId) => path.join(workspace, stepId);
+
+// ให้ตัวตรวจแก้ database ฝึกเองได้ จะได้รู้ว่าโค้ดอ่านจาก database จริงหรือพิมพ์คำตอบค้างไว้
+export function changeLabDb(sql) {
+  const db = new DatabaseSync(path.join(labDir(current.stepId), 'shop.db'));
+  try { db.exec(sql); } finally { db.close(); }
+}
 
 export async function readFiles(step) {
   const files = {};

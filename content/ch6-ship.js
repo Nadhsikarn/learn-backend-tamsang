@@ -169,6 +169,13 @@ export default {
                 t.need(r.status === 404, `ได้ ${r.status}`);
               },
             },
+            {
+              label: 'id แปลก ๆ แก้ออเดอร์คนอื่นไม่ได้',
+              run: async (t) => {
+                const r = await t.send('PATCH', '/api/orders/0 OR 1=1', { status: 'waiting' });
+                t.need(r.status === 404, `ส่ง id เป็น "0 OR 1=1" แล้วได้ ${r.status} ค่าจากลูกค้าหลุดเข้าไปเป็นคำสั่ง ใช้ ? แล้วส่งค่าใน .run( )`);
+              },
+            },
           ],
           uiChecks: [
             {

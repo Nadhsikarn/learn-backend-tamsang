@@ -24,6 +24,12 @@ export async function testLabs(part, parts) {
     test(`ห้องฝึก ${step.id}`, async () => {
       const solved = await checkLab(step, pick(step, 'solution'));
       assert.ok(solved.ok, JSON.stringify(solved, null, 2));
+      // ใช้ res.send แทน res.json ต้องไม่ผ่าน แม้ผลลัพธ์จะเหมือนกัน
+      const answer = pick(step, 'solution');
+      if (step.files['server.js']?.solution?.includes('res.json(')) {
+        const sent = await checkLab(step, { ...answer, 'server.js': answer['server.js'].replaceAll('.json(', '.send(').replace('express.send(', 'express.json(') });
+        assert.equal(sent.results.find((r) => r.label.includes('สำหรับ JSON'))?.ok, false, 'ควรจับ res.send ได้');
+      }
       if (step.checks) assert.equal((await checkLab(step, pick(step, 'code'))).ok, false, 'โค้ดตั้งต้นไม่ควรผ่าน');
       assert.ok(step.checks || step.uiChecks);
     });

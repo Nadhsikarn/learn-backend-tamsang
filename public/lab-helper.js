@@ -6,6 +6,8 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const calls = [];
   let checking = false;
+  let fake = null; // ข้อมูลที่แกล้งให้ครัวตอบ
+  let replayed = false;
   let broken = null; // '500' หรือ 'offline' ใช้แกล้งทำครัวล่มหนึ่งครั้ง
 
   const realFetch = window.fetch.bind(window);
@@ -20,7 +22,9 @@
       if (mode === 'offline') throw new TypeError('Failed to fetch');
       const response = mode === '500'
         ? new Response('{"error":"ครัวล่ม"}', { status: 500, headers: { 'Content-Type': 'application/json' } })
-        : await realFetch(input, options);
+        : fake && call.method === 'GET'
+          ? new Response(JSON.stringify(fake), { headers: { 'Content-Type': 'application/json' } })
+          : await realFetch(input, options);
       call.status = response.status;
       return response;
     } finally {
@@ -46,6 +50,14 @@
     click: (selector) => find(selector).click(),
     submit: (selector) => find(selector).requestSubmit(),
     breakServer: (mode) => { broken = mode; },
+    // รัน app.js ใหม่อีกรอบด้วยข้อมูลอื่น
+    replay: async (data, ...clear) => {
+      fake = data;
+      replayed = true;
+      for (const selector of clear) find(selector).innerHTML = '';
+      const source = await (await realFetch('/app.js')).text();
+      new Function(source)();
+    },
     until: async (condition, message, ms = 2500) => {
       const end = Date.now() + ms;
       while (Date.now() < end) {
@@ -70,7 +82,9 @@
     }
     checking = false;
     broken = null;
+    fake = null;
     tell({ type: 'results', results });
+    if (replayed) location.reload(); // กลับไปแสดงข้อมูลจริง
   });
   window.addEventListener('load', () => tell({ type: 'ready' }));
 })();
