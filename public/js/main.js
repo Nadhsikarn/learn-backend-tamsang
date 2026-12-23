@@ -1,6 +1,6 @@
 import { art, chalk, chapterArt, dishes, lessonArt, stageArt } from './art.js';
 import { copyText, h } from './dom.js';
-import { answerCard, finishStep, loadState, state } from './api.js';
+import { answerCard, finishStep, loadState, needsRestart, state } from './api.js';
 import { renderers, stageForm } from './steps.js';
 import { cardById, chapters, lessons } from '/content/index.js';
 import { buildPlan, stageById, stageChecks, stages } from '/content/workbook.js';
@@ -82,8 +82,9 @@ function lessonView(id, part) {
   async function save(s) {
     try {
       await finishStep(s.id);
-    } catch (error) {
-      note.textContent = `ยังไม่ได้บันทึก: ${error.message}`;
+    } catch {
+      note.textContent = 'ทำได้แล้ว เก็บไว้ในเบราว์เซอร์ก่อน จะบันทึกให้ตอนเปิดเกมใหม่';
+      updateNav();
     }
   }
   const unlock = () => { nextButton.disabled = false; skip.hidden = true; };
@@ -174,6 +175,7 @@ const missing = () => h('article.lesson.end', art('missing', { className: 'hero'
 
 // ---- เปลี่ยนหน้า ----
 function updateNav() {
+  document.querySelector('#restart').hidden = !needsRestart();
   const page = location.hash.split('/')[1] || '';
   for (const link of document.querySelectorAll('.site-nav a')) {
     link.toggleAttribute('aria-current', (link.hash.split('/')[1] || '') === page);

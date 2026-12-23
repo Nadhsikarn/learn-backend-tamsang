@@ -204,6 +204,9 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 @keyframes stamp { from { scale: 1.7; opacity: 0; } }
 .finished { position: relative; width: 17rem; margin-bottom: 1.6rem; } .finished .art { width: 12rem; }
 .stage-title { display: flex; align-items: center; gap: 1rem; margin-bottom: .6rem; } .stage-title .art { width: 5rem; }
+/* แถบเตือนให้เปิดเกมใหม่ */
+.restart { max-width: 74rem; margin: 0 auto 1rem; padding: .8rem 1.2rem; background: #fde8e6; border: 2px solid #b3261e; border-radius: 6px; color: #7d1a14; }
+.restart[hidden] { display: none; }
 .recall { margin-bottom: 1.2rem; } .recall details { padding: .5rem 0; border-bottom: 1px solid #d5e3dd; } .recall p { margin: 0 0 .4rem 1.2rem; }
 .review { max-width: 44rem; margin: 0 auto; } .review h1 { margin: .4rem 0 1rem; } .review > .note { margin-bottom: 1rem; }
 .card-answer { font-size: 1.2rem; background: #e3f4ea; padding: 1rem 1.2rem; border-radius: 6px; }

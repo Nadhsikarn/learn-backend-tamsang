@@ -1,5 +1,6 @@
 // API ของตัวเกม (อ่านได้เลย ใช้ความรู้เดียวกับที่สอนในบทเรียน)
 import express from 'express';
+import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stepById, cardById, lessonOfStep } from '../content/index.js';
@@ -9,6 +10,11 @@ import { checkLab, runSql } from './checker.js';
 import { labInfo, readFiles, sendToLab, startLab, writeFiles } from './runner.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ไฟล์เกมถูกแก้หลังจากเปิด server หรือเปล่า ถ้าใช่ต้องเปิดเกมใหม่ถึงจะรู้จักโจทย์ใหม่
+const startedAt = Date.now();
+const isStale = () => ['server', 'content'].some((dir) =>
+  readdirSync(path.join(root, dir)).some((file) => statSync(path.join(root, dir, file)).mtimeMs > startedAt));
 
 // กล่องทบทวน: ยิ่งจำได้หลายรอบ ยิ่งเว้นนาน (หน่วยเป็นวัน)
 const REVIEW_DAYS = [1, 2, 4, 8, 16, 30];
@@ -41,6 +47,7 @@ export function createApp(port, dbFile = path.join(root, 'data', 'progress.db'))
     const fields = db.prepare('SELECT field, value FROM workbook').all();
     return {
       today: dayString(),
+      stale: isStale(),
       done: doneIds(),
       days: db.prepare('SELECT day FROM days ORDER BY day').all().map((r) => r.day),
       cards: db.prepare('SELECT card_id AS id, box, due FROM cards').all(),
